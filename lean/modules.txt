@@ -1,0 +1,15 @@
+SpikeEnergy
+SpikeExposure
+SpikePrefix
+SpikeIterate
+SpikeStability
+SpikeSequential
+SpikeTest
+SpikeScore
+SpikeReadout
+SpikePosterior
+SpikeControl
+SpikeWindow
+SpikeGrid
+SpikeAlignment
+SpikeRotation

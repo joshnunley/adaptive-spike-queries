@@ -1,0 +1,232 @@
+def AdaptiveSpike.update : ℝ → ℝ → ℝ → ℝ :=
+fun a x t => x + (a - 1) * t
+def AdaptiveSpike.bill : ℝ → ℝ → ℝ → ℝ :=
+fun a x t => a * t * (x - t) + (a + a ^ 2) * t ^ 2 / 2
+def AdaptiveSpike.ceiling : ℝ → ℝ :=
+fun a => (a - 1) / a
+inductive AdaptiveSpike.Path : ℝ → ℝ → ℕ → ℝ → ℝ → Prop
+number of parameters: 2
+constructors:
+AdaptiveSpike.Path.start : ∀ {a x : ℝ}, AdaptiveSpike.Path a x 0 x 0
+AdaptiveSpike.Path.query : ∀ {a x : ℝ} {n : ℕ} {u e t : ℝ},
+  AdaptiveSpike.Path a x n u e →
+    0 ≤ t →
+      t ≤ u →
+        AdaptiveSpike.Path a x (n + 1) (AdaptiveSpike.update a u t)
+          (e + 2 * AdaptiveSpike.ceiling a * AdaptiveSpike.bill a u t)
+def AdaptiveSpike.odds : ℝ → ℝ :=
+fun p => p / (1 - p)
+def AdaptiveSpike.share : ℝ → ℝ :=
+fun z => z / (1 + z)
+def AdaptiveSpike.step : ℝ → ℝ → ℝ :=
+fun a z => a * AdaptiveSpike.share z
+def AdaptiveSpike.project : ℝ → ℝ → ℝ → ℝ :=
+fun p H b => p + (1 - p) * b ^ 2 / (H + b ^ 2)
+def AdaptiveSpike.pair : ℝ → ℝ → ℝ :=
+fun T Q => (T ^ 2 - Q) / 2
+def AdaptiveSpike.orbit : ℝ → ℝ → ℕ → ℝ :=
+fun a c x => Nat.brecOn x (AdaptiveSpike.orbit._f a c)
+def AdaptiveSpike.cheb : ℝ → ℕ → ℝ :=
+fun z x => Nat.brecOn x (AdaptiveSpike.cheb._f z)
+def AdaptiveSpike.clip : ℝ → ℝ :=
+fun u => min 1 (max 0 u)
+def AdaptiveSpike.scoreVec.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → (ℕ → E) → (ℕ → E) → ℝ → ℕ → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] D F g x => Nat.brecOn x (AdaptiveSpike.scoreVec._f D F g)
+def AdaptiveSpike.turnX : ℝ → ℝ → ℝ → ℝ :=
+fun x y t => x * Real.cos t + y * Real.sin t
+def AdaptiveSpike.turnY : ℝ → ℝ → ℝ → ℝ :=
+fun x y t => y * Real.cos t - x * Real.sin t
+def AdaptiveSpike.tilt : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun g x y t =>
+  AdaptiveSpike.turnX x y t * AdaptiveSpike.turnY x y t * Real.exp (g * (AdaptiveSpike.turnX x y t ^ 2 - x ^ 2) / 2)
+def AdaptiveSpike.velocity : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun g x y t =>
+  have u := AdaptiveSpike.turnX x y t;
+  have v := AdaptiveSpike.turnY x y t;
+  (v ^ 2 - u ^ 2 + g * (u ^ 2 * v ^ 2)) * Real.exp (g * (u ^ 2 - x ^ 2) / 2)
+AdaptiveSpike.telescope {a : ℝ} (ha : 1 < a) (x t : ℝ) :
+  2 * AdaptiveSpike.ceiling a * AdaptiveSpike.bill a x t = AdaptiveSpike.update a x t ^ 2 - x ^ 2
+AdaptiveSpike.growth {a x t : ℝ} (ha : 1 ≤ a) (ht : 0 ≤ t) (hle : t ≤ x) :
+  x ≤ AdaptiveSpike.update a x t ∧ AdaptiveSpike.update a x t ≤ a * x
+AdaptiveSpike.energy_bound {a x u e : ℝ} {n : ℕ} (ha : 1 < a) (hx : 0 ≤ x) (p : AdaptiveSpike.Path a x n u e) :
+  0 ≤ u ∧ u ≤ a ^ n * x ∧ e = u ^ 2 - x ^ 2
+AdaptiveSpike.energy_attained {a x : ℝ} (ha : 1 < a) (hx : 0 ≤ x) (n : ℕ) :
+  AdaptiveSpike.Path a x n (a ^ n * x) ((a ^ n * x) ^ 2 - x ^ 2)
+AdaptiveSpike.split_budget {b u r : ℝ} (hr : 0 < r) (hu : u ^ 2 = r - b ^ 2) :
+  (b / √r) ^ 2 + (u / √r) ^ 2 = 1 ∧ b / √r * (u / √r) + u / √r * (-b / √r) = 0 ∧ b / √r * √r = b ∧ u / √r * √r = u
+AdaptiveSpike.odds_mono : StrictMonoOn AdaptiveSpike.odds (Set.Ico 0 1)
+AdaptiveSpike.inverse {p : ℝ} (h : p < 1) : AdaptiveSpike.share (AdaptiveSpike.odds p) = p
+AdaptiveSpike.stay {H p : ℝ} (h : p < 1) (hH : 0 < H) (b : ℝ) :
+  p ≤ AdaptiveSpike.project p H b ∧ AdaptiveSpike.project p H b < 1
+AdaptiveSpike.increment {p H : ℝ} (h : p < 1) (hH : 0 < H) (b : ℝ) :
+  AdaptiveSpike.odds (AdaptiveSpike.project p H b) = AdaptiveSpike.odds p + b ^ 2 / (H * (1 - p))
+AdaptiveSpike.scaled_increment {p H : ℝ} (h : p < 1) (hH : 0 < H) (s g : ℝ) :
+  AdaptiveSpike.odds (AdaptiveSpike.project p H (s * √(1 - p) + g)) = AdaptiveSpike.odds p + (s + g / √(1 - p)) ^ 2 / H
+AdaptiveSpike.external {p u : ℝ} (h : p < 1) (hu : u < 1) :
+  AdaptiveSpike.odds (p + (1 - p) * u) = AdaptiveSpike.odds p + (1 + AdaptiveSpike.odds p) * AdaptiveSpike.odds u
+AdaptiveSpike.append_one (T Q : ℝ) : AdaptiveSpike.pair (T + 1) (Q + 1) = AdaptiveSpike.pair T Q + T
+AdaptiveSpike.split_pair (T Q u v : ℝ) :
+  AdaptiveSpike.pair (u + T) (u ^ 2 + 2 * v + Q) = AdaptiveSpike.pair T Q + (u * T - v)
+AdaptiveSpike.update_pair {a T Q : ℝ} (ha : 1 ≤ a) (hminor : 0 ≤ AdaptiveSpike.pair T Q) (u v : ℝ) :
+  AdaptiveSpike.pair (a * u + 1 + T) ((a * u + 1) ^ 2 + 2 * (a * v) + Q) ≤
+    a * AdaptiveSpike.pair (u + T) (u ^ 2 + 2 * v + Q) + T
+AdaptiveSpike.split_spectrum {x y T Q : ℝ} (hy : 0 ≤ y) (hxy : y ≤ x) (ht : 0 ≤ T) (hr : 0 ≤ AdaptiveSpike.pair T Q) :
+  y ^ 2 ≤ AdaptiveSpike.pair (x + (y + T)) (x ^ 2 + (y ^ 2 + Q))
+AdaptiveSpike.pair_nonneg.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} (h : ∀ (i : ι), 0 ≤ x i) :
+  0 ≤ AdaptiveSpike.pair (∑ i, x i) (∑ i, x i ^ 2)
+AdaptiveSpike.area_bound {a C : ℝ} (ha : 1 ≤ a) (hc : 0 ≤ C) (F : ℕ → ℝ) (zero : F 0 = 0)
+  (step : ∀ (i : ℕ), F (i + 1) ≤ a * F i + C * (↑i + 1) * a ^ (i + 1)) (n : ℕ) : F n ≤ C * ↑n ^ 2 * a ^ n
+AdaptiveSpike.variance_bound {a : ℝ} (ha : 1 < a) (m : ℕ → ℝ) (zero : m 0 ≤ 1)
+  (step : ∀ (j : ℕ), m (j + 1) ≤ a * max 1 (m j) + 1) (n : ℕ) : m n ≤ a ^ n / AdaptiveSpike.ceiling a
+AdaptiveSpike.step_diff {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (a : ℝ) :
+  AdaptiveSpike.step a x - AdaptiveSpike.step a y = a * (x - y) / ((1 + x) * (1 + y))
+AdaptiveSpike.step_bound {a x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) :
+  0 ≤ AdaptiveSpike.step a x ∧ AdaptiveSpike.step a x ≤ a ∧ AdaptiveSpike.step a x ≤ a * x
+AdaptiveSpike.step_error {a x y e : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) (hy : 0 ≤ y) (he : 0 ≤ e) (h : x - y ≤ e) :
+  AdaptiveSpike.step a x - AdaptiveSpike.step a y ≤ a * e
+AdaptiveSpike.translate {a x y q : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) (hy : 0 ≤ y) (h : y = x + q) :
+  |AdaptiveSpike.step a x + a * q - AdaptiveSpike.step a y| ≤ a * |q| * (x + y)
+AdaptiveSpike.exact_orbit {a x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) (n : ℕ) :
+  AdaptiveSpike.orbit a x n = a ^ n * x / (1 + x * ∑ i ∈ Finset.range n, a ^ i)
+AdaptiveSpike.exact_share {a x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) (n : ℕ) :
+  AdaptiveSpike.share (AdaptiveSpike.orbit a x n) = a ^ n * x / (1 + x * ∑ i ∈ Finset.range (n + 1), a ^ i)
+AdaptiveSpike.sum_identity (a : ℝ) (n : ℕ) : (a - 1) * ∑ i ∈ Finset.range n, a ^ i = a ^ n - 1
+AdaptiveSpike.shift_start {a p r : ℝ} (ha : 1 < a) (hr : r ≤ p) (hp : p < 1) :
+  AdaptiveSpike.odds p + (AdaptiveSpike.odds p - a * r) / (a - 1) =
+      (AdaptiveSpike.odds p - r) / AdaptiveSpike.ceiling a ∧
+    0 ≤ (AdaptiveSpike.odds p - r) / AdaptiveSpike.ceiling a
+AdaptiveSpike.comparison {a x y e L δ : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) (hy : 0 ≤ y) (he : 0 ≤ e) (hd : 0 ≤ δ)
+  (h : x - y ≤ e) (x' : ℝ) (hu : x' ≤ AdaptiveSpike.step a x + δ * x + L) :
+  x' - AdaptiveSpike.step a y ≤ (a + δ) * e + δ * y + L
+AdaptiveSpike.comparison_abs {a x y e L δ : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) (hy : 0 ≤ y) (he : 0 ≤ e) (hd : 0 ≤ δ)
+  (h : |x - y| ≤ e) (x' : ℝ) (hu : |x' - AdaptiveSpike.step a x| ≤ δ * x + L) :
+  |x' - AdaptiveSpike.step a y| ≤ (a + δ) * e + δ * y + L
+AdaptiveSpike.orbit_cap {a c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) (n : ℕ) :
+  0 ≤ AdaptiveSpike.orbit a c n ∧ AdaptiveSpike.orbit a c n ≤ a ^ n * c
+AdaptiveSpike.accumulate {a δ c B : ℝ} (ha : 1 ≤ a) (hd : 0 ≤ δ) (hc : 0 ≤ c) (hB : 0 ≤ B) (error : ℕ → ℝ)
+  (hz : error 0 = 0) (n : ℕ) (h : ∀ i < n, error (i + 1) ≤ (a + δ) * error i + δ * AdaptiveSpike.orbit a c i + B) :
+  error n ≤ (a + δ) ^ n * ↑n * (δ * c + B)
+AdaptiveSpike.limiting_fraction {a y : ℝ} (ha : 1 < a) (hy : 0 ≤ y) :
+  y / AdaptiveSpike.ceiling a ^ 2 / (1 + y / AdaptiveSpike.ceiling a ^ 2 / AdaptiveSpike.ceiling a) =
+    AdaptiveSpike.ceiling a * y / (AdaptiveSpike.ceiling a ^ 3 + y)
+AdaptiveSpike.scarce.{u_1} {ι : Type u_1} [Fintype ι] [Nonempty ι] (p : ι → ℝ) {α : ℝ} (h : ∑ i, p i ≤ α) :
+  ∃ i, p i ≤ α / ↑(Fintype.card ι)
+AdaptiveSpike.calibrate {α q : ℝ} (hq : 0 ≤ q) (h : q ≤ α) (ha : α < 1) :
+  have r := (α - q) / (1 - q);
+  0 ≤ r ∧ r ≤ 1 ∧ r + (1 - r) * q = α ∧ 0 ≤ α - r ∧ α - r ≤ q
+AdaptiveSpike.mix_power (α p : ℝ) : (1 - p) * α + p = α + (1 - α) * p
+AdaptiveSpike.likelihood_cap {θ x z : ℝ} (ht : 0 ≤ θ) (hx : x ≤ z) : Real.exp (θ * x - θ ^ 2 / 2) ≤ Real.exp (z ^ 2 / 2)
+AdaptiveSpike.likelihood_order {θ x z : ℝ} (ht : 0 ≤ θ) (hx : x ≤ z) :
+  Real.exp (θ * x - θ ^ 2 / 2) ≤ Real.exp (θ * z - θ ^ 2 / 2)
+AdaptiveSpike.score_gap {θ u ε n : ℝ} (ht : θ ≤ (1 - ε) * u) (h : (1 - ε / 2) * u < n + θ) : ε * u / 2 < n
+AdaptiveSpike.deadline {u b s r g ε : ℝ} (hu : 0 < u) (hs : s * u ≤ b) (hr : 0 ≤ r) (hg : 1 + ε ≤ s * g ^ 2)
+  (he : 1 + ε / 2 ≤ r * (1 + ε)) : (1 + ε / 2) * u ≤ r * b * g ^ 2
+AdaptiveSpike.aligned_weights.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x y : E}
+  (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) : inner ℝ x y = 1 - ‖x - y‖ ^ 2 / 2
+AdaptiveSpike.threshold.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω} {φ ψ L : Ω → ℝ} {b : ℝ}
+  (hb : 0 ≤ b) (hp : MeasureTheory.Integrable φ μ) (hq : MeasureTheory.Integrable ψ μ)
+  (hpl : MeasureTheory.Integrable (fun x => φ x * L x) μ) (hql : MeasureTheory.Integrable (fun x => ψ x * L x) μ)
+  (size : ∫ (x : Ω), φ x ∂μ ≤ ∫ (x : Ω), ψ x ∂μ) (sign : ∀ (x : Ω), (φ x - ψ x) * (L x - b) ≤ 0) :
+  ∫ (x : Ω), φ x * L x ∂μ ≤ ∫ (x : Ω), ψ x * L x ∂μ
+AdaptiveSpike.transfer_probability.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω} {φ L : Ω → ℝ}
+  {b : ℝ} {tail : Ω → ℝ} (hp : MeasureTheory.Integrable φ μ) (ht : MeasureTheory.Integrable tail μ)
+  (hpl : MeasureTheory.Integrable (fun x => φ x * L x) μ) (h : ∀ (x : Ω), φ x * L x ≤ b * φ x + tail x) :
+  ∫ (x : Ω), φ x * L x ∂μ ≤ b * ∫ (x : Ω), φ x ∂μ + ∫ (x : Ω), tail x ∂μ
+AdaptiveSpike.mix_upper.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω} {φ : Ω → ℝ}
+  [MeasureTheory.IsProbabilityMeasure μ] {h : Ω → ℝ} {α : ℝ} (hp : MeasureTheory.Integrable φ μ)
+  (hh : MeasureTheory.Integrable h μ) (hb : ∀ (x : Ω), φ x ≤ α + (1 - α) * h x) :
+  ∫ (x : Ω), φ x ∂μ ≤ α + (1 - α) * ∫ (x : Ω), h x ∂μ
+AdaptiveSpike.cap_point {f l b : ℝ} (hf : 0 ≤ f) (hf1 : f ≤ 1) (hl : 0 ≤ l) (hb : 0 ≤ b) (h : Prop) [Decidable h]
+  (hc : ¬h → l ≤ b) : f * l ≤ b * f + if h then l else 0
+AdaptiveSpike.weight_norm {a : ℝ} (ha : 1 < a) (T : ℕ) :
+  AdaptiveSpike.ceiling a * ∑ i ∈ Finset.range T, (a + a ^ 2) * (a ^ 2) ^ i = (a ^ T) ^ 2 - 1
+AdaptiveSpike.chain_entry {a : ℝ} (ha : 1 < a) (k : ℕ) :
+  AdaptiveSpike.ceiling a * ∑ i ∈ Finset.range (k + 1), a ^ i = a ^ k * (1 - 1 / a ^ (k + 1))
+AdaptiveSpike.hidden_energy {a x u e : ℝ} {n k : ℕ} (ha : 1 < a) (hx : 0 ≤ x)
+  (bound : x ≤ a ^ k / AdaptiveSpike.ceiling a) (p : AdaptiveSpike.Path a x n u e) :
+  e * AdaptiveSpike.ceiling a ^ 2 ≤ (a ^ (k + n)) ^ 2
+AdaptiveSpike.polynomial {l : ℝ} (hl : 1 < l) (n : ℕ) :
+  AdaptiveSpike.cheb (l + 1 / l) n = (l ^ (n + 1) - (1 / l) ^ (n + 1)) / (l - 1 / l)
+AdaptiveSpike.clip_error {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 1) (y : ℝ) : |AdaptiveSpike.clip y - x| ≤ |y - x|
+AdaptiveSpike.sqrt_error {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) : (√x - √y) ^ 2 ≤ |x - y|
+AdaptiveSpike.read_last {H L p : ℝ} (b : ℝ) (he : L = H + b ^ 2) :
+  AdaptiveSpike.project p H b - p = (L - H) * (1 - p) / L
+AdaptiveSpike.last_error {H L p q : ℝ} (hd : 0 ≤ H) (hh : H ≤ L) (hl : 0 < L) (hq : 0 ≤ q) (hq1 : q ≤ 1) (d : ℝ) :
+  |(L - d) * (1 - q) / L - (L - H) * (1 - p) / L| ≤ |H - d| / L + |p - q|
+AdaptiveSpike.common_sign {x y g l : ℝ} (hp : |g| < l * |x|) (hy : y = l * x + g) : 0 < x * y
+AdaptiveSpike.read_direction.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x y : E}
+  (hy : y ≠ 0) : ‖x‖ - 2 * ‖x - y‖ ≤ inner ℝ x (‖y‖⁻¹ • y)
+AdaptiveSpike.moment_split {r x y : ℝ} (hr : 0 < r) (hx : 0 ≤ x) (hy : 0 ≤ y) (hy1 : y ≤ 1) :
+  y ≤ 2 / r * (x * y) + if x < r / 2 then 1 else 0
+AdaptiveSpike.posterior_cap.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω} {r g : ℝ}
+  (hr : 0 < r) (hg : 0 < g) (X Y : Ω → ℝ) (hx : ∀ (w : Ω), 0 ≤ X w) (hy : ∀ (w : Ω), 0 ≤ Y w) (hy1 : ∀ (w : Ω), Y w ≤ 1)
+  (yi : MeasureTheory.Integrable Y μ) (xyi : MeasureTheory.Integrable (fun w => X w * Y w) μ)
+  (ti : MeasureTheory.Integrable (fun w => if X w < r / 2 then 1 else 0) μ)
+  (rotation : g * ∫ (w : Ω), X w * Y w ∂μ ≤ 1) :
+  ∫ (w : Ω), Y w ∂μ ≤ 2 / r * (1 / g) + ∫ (w : Ω), if X w < r / 2 then 1 else 0 ∂μ
+AdaptiveSpike.weighted_cap.{u_2} {ι : Type u_2} [Fintype ι] {C : ℝ} (hC : 0 ≤ C) (q m : ι → ℝ) (hq : ∑ i, q i ^ 2 ≤ 1)
+  (hm : ∀ (i : ι), m i ≤ C) : ∑ i, q i ^ 2 * m i ≤ C
+AdaptiveSpike.posterior_transfer {x y w r : ℝ} (hx : |x + y| ≤ 1) (hy : |x| ≤ 1) :
+  |(x + y) ^ 2 - r * w ^ 2| ≤ 2 * |y| + |x ^ 2 - r * w ^ 2|
+AdaptiveSpike.spectral_constant {l : ℝ} (h : 1 < l) : -1 / (l ^ 2 * (-1 / (l ^ 2 - 1))) = AdaptiveSpike.ceiling (l ^ 2)
+AdaptiveSpike.shift_energy.{u_1} {ι : Type u_1} [Fintype ι] (l u : ℝ) (v : ι → ℝ) :
+  (l * u ^ 2 / √2) ^ 2 + ∑ i, (l * u * v i) ^ 2 + (l ^ 2 * u ^ 2 / √2) ^ 2 =
+    AdaptiveSpike.bill (l ^ 2) (u ^ 2 + ∑ i, v i ^ 2) (u ^ 2)
+AdaptiveSpike.difference_product {a b x y M δ : ℝ} (hm : 0 ≤ M) (ha : |a| ≤ M) (hy : |y| ≤ M) (hu : |a - x| ≤ δ)
+  (hv : |b - y| ≤ δ) : |a * b - x * y| ≤ 2 * M * δ
+AdaptiveSpike.propagation {a : ℝ} (ha : 1 < a) (e : ℕ → ℝ) (C : ℝ) (n : ℕ) (h : ∀ i < n, e (i + 1) ≤ a * e i + C) :
+  e n ≤ a ^ n * e 0 + C * ∑ i ∈ Finset.range n, a ^ i
+AdaptiveSpike.cross_term {x y δ : ℝ} (hd : 0 < δ) : |(x + y) ^ 2 - x ^ 2| ≤ δ * x ^ 2 + (1 + 1 / δ) * y ^ 2
+AdaptiveSpike.disagreement (p d : ℕ → ℝ) (n : ℕ) (h : ∀ i < n, p (i + 1) ≤ p i + d i) :
+  p n ≤ p 0 + ∑ i ∈ Finset.range n, d i
+AdaptiveSpike.interval_bound.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω} {φ X : Ω → ℝ}
+  {θ z q tail : ℝ} (ht : 0 ≤ θ) (hφ : ∀ (x : Ω), 0 ≤ φ x ∧ φ x ≤ 1) (hi : MeasureTheory.Integrable φ μ)
+  (hl : MeasureTheory.Integrable (fun x => φ x * Real.exp (θ * X x - θ ^ 2 / 2)) μ)
+  (hu : MeasureTheory.Integrable (fun x => if z < X x then Real.exp (θ * X x - θ ^ 2 / 2) else 0) μ)
+  (hnull : ∫ (x : Ω), φ x ∂μ ≤ q)
+  (hshift : ∫ (x : Ω), if z < X x then Real.exp (θ * X x - θ ^ 2 / 2) else 0 ∂μ ≤ tail) :
+  ∫ (x : Ω), φ x * Real.exp (θ * X x - θ ^ 2 / 2) ∂μ ≤ Real.exp (z ^ 2 / 2) * q + tail
+AdaptiveSpike.uniform_bound.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω}
+  [MeasureTheory.IsProbabilityMeasure μ] {f g : Ω → ℝ} {s ε B : ℝ} (hi : MeasureTheory.Integrable f μ)
+  (hm : MeasurableSet {w | 1 - ε < s * g w ^ 2}) (hu : ∀ (w : Ω), f w ≤ 1)
+  (hl : ∀ (w : Ω), s * g w ^ 2 ≤ 1 - ε → f w ≤ B) : ∫ (w : Ω), f w ∂μ ≤ B + (1 - B) * μ.real {w | 1 - ε < s * g w ^ 2}
+AdaptiveSpike.matching_dates {l h : ℝ} (lh : l ≤ h) (f : ℝ → ℝ) (cont : ContinuousOn f (Set.Icc l h)) {k m n : ℕ}
+  (left : ↑(k + n * m) ≤ f l) (right : f h ≤ ↑k) (i : Fin n) : ∃ r ∈ Set.Icc l h, f r = ↑(k + (↑i + 1) * m)
+AdaptiveSpike.rare_interval (P : ℕ → ℝ) {α : ℝ} (hp : ∀ (i : ℕ), 0 ≤ P i) (level : ∀ (i : ℕ), P i ≤ α) (k m n : ℕ)
+  (hn : 0 < n) : ∃ i < n, P (k + (i + 1) * m) - P (k + i * m) ≤ α / ↑n
+AdaptiveSpike.first_crossing {a b : ℝ} (ha : 1 < a) (hb : 0 < b) {m t : ℕ} (hm : m ≤ t) :
+  (∀ i < t, b * a ^ i < b * a ^ t) ∧ b * a ^ (t - m) = b * a ^ t / a ^ m
+AdaptiveSpike.discount_error {g h : ℝ} (hg : 1 ≤ g) (hh : 1 ≤ h) : |1 / g ^ 2 - 1 / h ^ 2| ≤ 2 * |g - h|
+AdaptiveSpike.weight_cap.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (D F : ℕ → E) {g q B : ℝ}
+  (hd : ∀ (n : ℕ), ‖D n‖ ≤ 1) (hf : ∀ (n : ℕ), ‖F n‖ ≤ 1) (hg : 1 ≤ g) (hgq : 1 / g ^ 2 ≤ q) (hb : 0 ≤ B)
+  (hs : q * B + (1 + g) ≤ B) (n : ℕ) : ‖AdaptiveSpike.scoreVec D F g n‖ ≤ B
+AdaptiveSpike.weight_lipschitz.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (D F : ℕ → E)
+  {g h q B : ℝ} (hf : ∀ (n : ℕ), ‖F n‖ ≤ 1) (hg : 1 ≤ g) (hh : 1 ≤ h) (hgq : 1 / g ^ 2 ≤ q)
+  (hm : ∀ (n : ℕ), ‖AdaptiveSpike.scoreVec D F h n‖ ≤ B) {C : ℝ} (hc : 0 ≤ C) (hs : q * C + 2 * B + 1 ≤ C) (n : ℕ) :
+  ‖AdaptiveSpike.scoreVec D F g n - AdaptiveSpike.scoreVec D F h n‖ ≤ C * |g - h|
+AdaptiveSpike.weight_floor.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (D F : ℕ → E) {g : ℝ}
+  (n : ℕ) (hd : ‖D n‖ = 1) (hprev : inner ℝ (D n) (AdaptiveSpike.scoreVec D F g n) = 0)
+  (hrad : inner ℝ (D n) (F n) = 0) : 1 ≤ ‖AdaptiveSpike.scoreVec D F g (n + 1)‖
+AdaptiveSpike.normalized_alignment.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x y : E}
+  (hx : 1 ≤ ‖x‖) (hy : 1 ≤ ‖y‖) : 1 - ‖x - y‖ ^ 2 / 2 ≤ inner ℝ (‖x‖⁻¹ • x) (‖y‖⁻¹ • y)
+AdaptiveSpike.tilt_derivative (g x y t : ℝ) : HasDerivAt (AdaptiveSpike.tilt g x y) (AdaptiveSpike.velocity g x y t) t
+AdaptiveSpike.velocity_bound {x y g : ℝ} (hg : 0 ≤ g) (hs : x ^ 2 + y ^ 2 ≤ 1) (t : ℝ) :
+  ‖AdaptiveSpike.velocity g x y t‖ ≤ (1 + g) * Real.exp (g / 2)
+AdaptiveSpike.rotation_moment.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω}
+  [MeasureTheory.IsProbabilityMeasure μ] {g : ℝ} (hg : 0 ≤ g) (X Y : Ω → ℝ) (hs : ∀ (w : Ω), X w ^ 2 + Y w ^ 2 ≤ 1)
+  (hx : Measurable X) (hy : Measurable Y)
+  (invariance : ∀ (t : ℝ), ∫ (w : Ω), AdaptiveSpike.tilt g (X w) (Y w) t ∂μ = ∫ (w : Ω), X w * Y w ∂μ) :
+  g * ∫ (w : Ω), X w ^ 2 * Y w ^ 2 ∂μ = ∫ (w : Ω), X w ^ 2 - Y w ^ 2 ∂μ
+AdaptiveSpike.rotated_law.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ ν : MeasureTheory.Measure Ω} (g : ℝ)
+  (X Y H : Ω → ℝ) (R : ℝ → Ω → Ω) (hx : Measurable X) (hy : Measurable Y) (hh : Measurable H)
+  (hr : ∀ (t : ℝ) (w : Ω), X (R t w) = AdaptiveSpike.turnX (X w) (Y w) t)
+  (hs : ∀ (t : ℝ) (w : Ω), Y (R t w) = AdaptiveSpike.turnY (X w) (Y w) t) (hu : ∀ (t : ℝ) (w : Ω), H (R t w) = H w)
+  (base : ∀ (t : ℝ) (f : Ω → ℝ), Measurable f → ∫ (w : Ω), f (R t w) ∂ν = ∫ (w : Ω), f w ∂ν)
+  (density : ∀ (f : Ω → ℝ), Measurable f → ∫ (w : Ω), f w ∂μ = ∫ (w : Ω), f w * Real.exp (H w + g * X w ^ 2 / 2) ∂ν)
+  (t : ℝ) : ∫ (w : Ω), AdaptiveSpike.tilt g (X w) (Y w) t ∂μ = ∫ (w : Ω), X w * Y w ∂μ
+AdaptiveSpike.rotated_bound.{u_1} {Ω : Type u_1} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω}
+  [MeasureTheory.IsProbabilityMeasure μ] {g : ℝ} (hg : 0 ≤ g) (X Y : Ω → ℝ) (hs : ∀ (w : Ω), X w ^ 2 + Y w ^ 2 ≤ 1)
+  (hx : Measurable X) (hy : Measurable Y)
+  (invariance : ∀ (t : ℝ), ∫ (w : Ω), AdaptiveSpike.tilt g (X w) (Y w) t ∂μ = ∫ (w : Ω), X w * Y w ∂μ) :
+  g * ∫ (w : Ω), X w ^ 2 * Y w ^ 2 ∂μ ≤ 1

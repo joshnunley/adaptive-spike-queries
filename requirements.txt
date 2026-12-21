@@ -1,0 +1,5 @@
+numpy==2.2.6
+scipy==1.17.1
+reportlab==4.2.5
+pillow==12.2.0
+charset-normalizer==3.4.2

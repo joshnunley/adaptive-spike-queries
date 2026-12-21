@@ -1,0 +1,220 @@
+MODULE SpikeEnergy 21
+CHECK SpikeEnergy other AdaptiveSpike.Path.rec | propext Classical.choice Quot.sound
+CHECK SpikeEnergy proof AdaptiveSpike.energy_attained | propext Classical.choice Quot.sound
+CHECK SpikeEnergy proof AdaptiveSpike.telescope | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.bill | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path.below.start | propext Classical.choice Quot.sound
+CHECK SpikeEnergy proof AdaptiveSpike.energy_bound | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path.below | propext Classical.choice Quot.sound
+CHECK SpikeEnergy proof AdaptiveSpike.Path.brecOn | propext Classical.choice Quot.sound
+CHECK SpikeEnergy proof AdaptiveSpike.split_budget | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path.recOn | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path.below.casesOn | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path.below.query | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path.below.rec | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.ceiling | propext Classical.choice Quot.sound
+CHECK SpikeEnergy proof AdaptiveSpike.bill._proof_1 | propext
+CHECK SpikeEnergy other AdaptiveSpike.Path.start | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path.casesOn | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.Path.query | propext Classical.choice Quot.sound
+CHECK SpikeEnergy other AdaptiveSpike.update | propext Classical.choice Quot.sound
+CHECK SpikeEnergy proof AdaptiveSpike.growth | propext Classical.choice Quot.sound
+MODULE SpikeExposure 24
+CHECK SpikeExposure proof AdaptiveSpike.inverse | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.scaled_increment._simp_1_3 | propext
+CHECK SpikeExposure other AdaptiveSpike.step | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.inverse._simp_1_1 | propext
+CHECK SpikeExposure proof AdaptiveSpike.increment | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.odds_mono | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.scaled_increment._simp_1_1 | propext
+CHECK SpikeExposure other AdaptiveSpike.odds | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.inverse._simp_1_3 | propext
+CHECK SpikeExposure proof AdaptiveSpike.stay | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.external | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.scaled_increment._simp_1_5 | propext
+CHECK SpikeExposure proof AdaptiveSpike.scaled_increment._simp_1_2 | propext
+CHECK SpikeExposure proof AdaptiveSpike.scaled_increment._simp_1_4 | propext
+CHECK SpikeExposure proof AdaptiveSpike.scaled_increment._simp_1_7 | propext
+CHECK SpikeExposure proof AdaptiveSpike.scaled_increment._simp_1_6 | propext Classical.choice Quot.sound
+CHECK SpikeExposure other AdaptiveSpike.share | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.inverse._simp_1_7 | propext
+CHECK SpikeExposure proof AdaptiveSpike.inverse._simp_1_4 | propext
+CHECK SpikeExposure proof AdaptiveSpike.inverse._simp_1_6 | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.inverse._simp_1_2 | propext
+CHECK SpikeExposure other AdaptiveSpike.project | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.scaled_increment | propext Classical.choice Quot.sound
+CHECK SpikeExposure proof AdaptiveSpike.inverse._simp_1_5 | propext
+MODULE SpikePrefix 9
+CHECK SpikePrefix proof AdaptiveSpike.area_bound | propext Classical.choice Quot.sound
+CHECK SpikePrefix proof AdaptiveSpike.append_one | propext Classical.choice Quot.sound
+CHECK SpikePrefix proof AdaptiveSpike.variance_bound | propext Classical.choice Quot.sound
+CHECK SpikePrefix proof AdaptiveSpike.pair._proof_1 | propext
+CHECK SpikePrefix other AdaptiveSpike.pair | propext Classical.choice Quot.sound
+CHECK SpikePrefix proof AdaptiveSpike.pair_nonneg | propext Classical.choice Quot.sound
+CHECK SpikePrefix proof AdaptiveSpike.split_spectrum | propext Classical.choice Quot.sound
+CHECK SpikePrefix proof AdaptiveSpike.update_pair | propext Classical.choice Quot.sound
+CHECK SpikePrefix proof AdaptiveSpike.split_pair | propext Classical.choice Quot.sound
+MODULE SpikeIterate 40
+CHECK SpikeIterate other AdaptiveSpike.orbit.match_1 |
+CHECK SpikeIterate proof AdaptiveSpike.exact_share | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.exact_orbit._simp_1_8 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_orbit._simp_1_9 | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.exact_share._simp_1_1 | propext
+CHECK SpikeIterate proof AdaptiveSpike.orbit.eq_1 | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.step_diff._simp_1_3 | propext
+CHECK SpikeIterate proof AdaptiveSpike.step_diff._simp_1_5 | propext
+CHECK SpikeIterate proof _private.SpikeIterate.0.AdaptiveSpike.orbit.match_1.eq_1 |
+CHECK SpikeIterate proof AdaptiveSpike.exact_share._simp_1_3 | propext
+CHECK SpikeIterate proof AdaptiveSpike.step_diff._simp_1_1 | propext
+CHECK SpikeIterate proof AdaptiveSpike.step_diff | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.sum_identity | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.shift_start | propext Classical.choice Quot.sound
+CHECK SpikeIterate other AdaptiveSpike.orbit._sunfold | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.step_bound | propext Classical.choice Quot.sound
+CHECK SpikeIterate other AdaptiveSpike.orbit._f | propext Classical.choice Quot.sound
+CHECK SpikeIterate other _private.SpikeIterate.0.AdaptiveSpike.orbit.match_1.splitter |
+CHECK SpikeIterate proof AdaptiveSpike.orbit.eq_2 | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.exact_orbit._simp_1_10 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_orbit._simp_1_4 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_orbit._simp_1_6 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_orbit._simp_1_7 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_orbit | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.step_diff._simp_1_2 | propext
+CHECK SpikeIterate proof AdaptiveSpike.step_diff._simp_1_4 | propext
+CHECK SpikeIterate proof AdaptiveSpike.step_diff._simp_1_6 | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.step_error | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.step_diff._simp_1_7 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_share._simp_1_4 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_share._simp_1_2 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_share._simp_1_6 | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.exact_share._simp_1_7 | propext
+CHECK SpikeIterate proof AdaptiveSpike.exact_orbit._simp_1_5 | propext
+CHECK SpikeIterate proof AdaptiveSpike.translate | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof _private.SpikeIterate.0.AdaptiveSpike.orbit.match_1.eq_2 |
+CHECK SpikeIterate other AdaptiveSpike.orbit._unsafe_rec | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.orbit.eq_def | propext Classical.choice Quot.sound
+CHECK SpikeIterate proof AdaptiveSpike.exact_share._simp_1_5 | propext
+CHECK SpikeIterate other AdaptiveSpike.orbit | propext Classical.choice Quot.sound
+MODULE SpikeStability 15
+CHECK SpikeStability proof AdaptiveSpike.limiting_fraction._simp_1_1 | propext
+CHECK SpikeStability proof AdaptiveSpike.limiting_fraction._simp_1_5 | propext
+CHECK SpikeStability proof AdaptiveSpike.limiting_fraction._simp_1_3 | propext
+CHECK SpikeStability proof AdaptiveSpike.accumulate._proof_1_1 | propext Quot.sound
+CHECK SpikeStability proof AdaptiveSpike.accumulate._proof_1_2 | propext Quot.sound
+CHECK SpikeStability proof AdaptiveSpike.accumulate._proof_1_3 | propext Quot.sound
+CHECK SpikeStability proof AdaptiveSpike.limiting_fraction | propext Classical.choice Quot.sound
+CHECK SpikeStability proof AdaptiveSpike.comparison | propext Classical.choice Quot.sound
+CHECK SpikeStability proof AdaptiveSpike.limiting_fraction._simp_1_4 | propext
+CHECK SpikeStability proof AdaptiveSpike.limiting_fraction._simp_1_6 | propext Classical.choice Quot.sound
+CHECK SpikeStability proof AdaptiveSpike.limiting_fraction._simp_1_7 | propext
+CHECK SpikeStability proof AdaptiveSpike.limiting_fraction._simp_1_2 | propext
+CHECK SpikeStability proof AdaptiveSpike.orbit_cap | propext Classical.choice Quot.sound
+CHECK SpikeStability proof AdaptiveSpike.accumulate | propext Classical.choice Quot.sound
+CHECK SpikeStability proof AdaptiveSpike.comparison_abs | propext Classical.choice Quot.sound
+MODULE SpikeSequential 8
+CHECK SpikeSequential proof AdaptiveSpike.aligned_weights | propext Classical.choice Quot.sound
+CHECK SpikeSequential proof AdaptiveSpike.calibrate | propext Classical.choice Quot.sound
+CHECK SpikeSequential proof AdaptiveSpike.scarce | propext Classical.choice Quot.sound
+CHECK SpikeSequential proof AdaptiveSpike.likelihood_cap | propext Classical.choice Quot.sound
+CHECK SpikeSequential proof AdaptiveSpike.mix_power | propext Classical.choice Quot.sound
+CHECK SpikeSequential proof AdaptiveSpike.score_gap | propext Classical.choice Quot.sound
+CHECK SpikeSequential proof AdaptiveSpike.likelihood_order | propext Classical.choice Quot.sound
+CHECK SpikeSequential proof AdaptiveSpike.deadline | propext Classical.choice Quot.sound
+MODULE SpikeTest 4
+CHECK SpikeTest proof AdaptiveSpike.transfer_probability | propext Classical.choice Quot.sound
+CHECK SpikeTest proof AdaptiveSpike.cap_point | propext Classical.choice Quot.sound
+CHECK SpikeTest proof AdaptiveSpike.mix_upper | propext Classical.choice Quot.sound
+CHECK SpikeTest proof AdaptiveSpike.threshold | propext Classical.choice Quot.sound
+MODULE SpikeScore 24
+CHECK SpikeScore proof AdaptiveSpike.hidden_energy | propext Classical.choice Quot.sound
+CHECK SpikeScore proof _private.SpikeScore.0.AdaptiveSpike.cheb.match_1.eq_2 |
+CHECK SpikeScore other _private.SpikeScore.0.AdaptiveSpike.cheb.match_1.splitter |
+CHECK SpikeScore proof AdaptiveSpike.cheb.eq_1 | propext Classical.choice Quot.sound
+CHECK SpikeScore proof AdaptiveSpike.chain_entry | propext Classical.choice Quot.sound
+CHECK SpikeScore other AdaptiveSpike.cheb._f | propext Classical.choice Quot.sound
+CHECK SpikeScore other AdaptiveSpike.cheb.match_1 |
+CHECK SpikeScore proof AdaptiveSpike.polynomial | propext Classical.choice Quot.sound
+CHECK SpikeScore proof AdaptiveSpike.chain_entry._simp_1_2 | propext
+CHECK SpikeScore proof AdaptiveSpike.chain_entry._simp_1_4 | propext
+CHECK SpikeScore proof AdaptiveSpike.chain_entry._simp_1_7 | propext
+CHECK SpikeScore proof AdaptiveSpike.chain_entry._simp_1_6 | propext Classical.choice Quot.sound
+CHECK SpikeScore other AdaptiveSpike.cheb._sunfold | propext Classical.choice Quot.sound
+CHECK SpikeScore proof _private.SpikeScore.0.AdaptiveSpike.cheb.match_1.eq_3 |
+CHECK SpikeScore proof AdaptiveSpike.cheb.eq_2 | propext Classical.choice Quot.sound
+CHECK SpikeScore proof _private.SpikeScore.0.AdaptiveSpike.cheb.match_1.eq_1 |
+CHECK SpikeScore proof AdaptiveSpike.chain_entry._simp_1_1 | propext
+CHECK SpikeScore proof AdaptiveSpike.cheb.eq_3 | propext Classical.choice Quot.sound
+CHECK SpikeScore proof AdaptiveSpike.weight_norm | propext Classical.choice Quot.sound
+CHECK SpikeScore other AdaptiveSpike.cheb | propext Classical.choice Quot.sound
+CHECK SpikeScore proof AdaptiveSpike.chain_entry._simp_1_3 | propext
+CHECK SpikeScore proof AdaptiveSpike.chain_entry._simp_1_5 | propext
+CHECK SpikeScore proof AdaptiveSpike.cheb.eq_def | propext Classical.choice Quot.sound
+CHECK SpikeScore other AdaptiveSpike.cheb._unsafe_rec | propext Classical.choice Quot.sound
+MODULE SpikeReadout 7
+CHECK SpikeReadout proof AdaptiveSpike.sqrt_error | propext Classical.choice Quot.sound
+CHECK SpikeReadout proof AdaptiveSpike.read_last | propext Classical.choice Quot.sound
+CHECK SpikeReadout proof AdaptiveSpike.read_direction | propext Classical.choice Quot.sound
+CHECK SpikeReadout proof AdaptiveSpike.clip_error | propext Classical.choice Quot.sound
+CHECK SpikeReadout proof AdaptiveSpike.last_error | propext Classical.choice Quot.sound
+CHECK SpikeReadout proof AdaptiveSpike.common_sign | propext Classical.choice Quot.sound
+CHECK SpikeReadout other AdaptiveSpike.clip | propext Classical.choice Quot.sound
+MODULE SpikePosterior 5
+CHECK SpikePosterior proof AdaptiveSpike.posterior_transfer | propext Classical.choice Quot.sound
+CHECK SpikePosterior proof AdaptiveSpike.moment_split | propext Classical.choice Quot.sound
+CHECK SpikePosterior proof AdaptiveSpike.posterior_cap | propext Classical.choice Quot.sound
+CHECK SpikePosterior proof AdaptiveSpike.spectral_constant | propext Classical.choice Quot.sound
+CHECK SpikePosterior proof AdaptiveSpike.weighted_cap | propext Classical.choice Quot.sound
+MODULE SpikeControl 9
+CHECK SpikeControl proof AdaptiveSpike.propagation | propext Classical.choice Quot.sound
+CHECK SpikeControl proof AdaptiveSpike.disagreement._proof_1_1 | propext Quot.sound
+CHECK SpikeControl proof AdaptiveSpike.disagreement | propext Classical.choice Quot.sound
+CHECK SpikeControl proof AdaptiveSpike.difference_product | propext Classical.choice Quot.sound
+CHECK SpikeControl proof AdaptiveSpike.propagation._proof_1_2 | propext Quot.sound
+CHECK SpikeControl proof AdaptiveSpike.propagation._proof_1_1 | propext Quot.sound
+CHECK SpikeControl proof AdaptiveSpike.cross_term | propext Classical.choice Quot.sound
+CHECK SpikeControl proof AdaptiveSpike.disagreement._proof_1_2 | propext Quot.sound
+CHECK SpikeControl proof AdaptiveSpike.shift_energy | propext Classical.choice Quot.sound
+MODULE SpikeWindow 2
+CHECK SpikeWindow proof AdaptiveSpike.interval_bound | propext Classical.choice Quot.sound
+CHECK SpikeWindow proof AdaptiveSpike.uniform_bound | propext Classical.choice Quot.sound
+MODULE SpikeGrid 4
+CHECK SpikeGrid proof AdaptiveSpike.matching_dates._proof_1_1 | propext Quot.sound
+CHECK SpikeGrid proof AdaptiveSpike.first_crossing | propext Classical.choice Quot.sound
+CHECK SpikeGrid proof AdaptiveSpike.matching_dates | propext Classical.choice Quot.sound
+CHECK SpikeGrid proof AdaptiveSpike.rare_interval | propext Classical.choice Quot.sound
+MODULE SpikeAlignment 17
+CHECK SpikeAlignment other AdaptiveSpike.scoreVec._f | propext Classical.choice Quot.sound
+CHECK SpikeAlignment proof _private.SpikeAlignment.0.AdaptiveSpike.scoreVec.match_1.eq_2 |
+CHECK SpikeAlignment proof _private.SpikeAlignment.0.AdaptiveSpike.scoreVec.match_1.eq_1 |
+CHECK SpikeAlignment proof AdaptiveSpike.weight_lipschitz._abel_1_4 | propext Classical.choice Quot.sound
+CHECK SpikeAlignment other AdaptiveSpike.scoreVec.match_1 |
+CHECK SpikeAlignment other AdaptiveSpike.scoreVec | propext Classical.choice Quot.sound
+CHECK SpikeAlignment proof AdaptiveSpike.weight_cap | propext Classical.choice Quot.sound
+CHECK SpikeAlignment proof AdaptiveSpike.discount_error | propext Classical.choice Quot.sound
+CHECK SpikeAlignment proof AdaptiveSpike.scoreVec.eq_def | propext Classical.choice Quot.sound
+CHECK SpikeAlignment proof AdaptiveSpike.weight_floor | propext Classical.choice Quot.sound
+CHECK SpikeAlignment other AdaptiveSpike.scoreVec._unsafe_rec | propext Classical.choice Quot.sound
+CHECK SpikeAlignment other AdaptiveSpike.scoreVec._sunfold | propext Classical.choice Quot.sound
+CHECK SpikeAlignment other _private.SpikeAlignment.0.AdaptiveSpike.scoreVec.match_1.splitter |
+CHECK SpikeAlignment proof AdaptiveSpike.weight_lipschitz | propext Classical.choice Quot.sound
+CHECK SpikeAlignment proof AdaptiveSpike.scoreVec.eq_2 | propext Classical.choice Quot.sound
+CHECK SpikeAlignment proof AdaptiveSpike.normalized_alignment | propext Classical.choice Quot.sound
+CHECK SpikeAlignment proof AdaptiveSpike.scoreVec.eq_1 | propext Classical.choice Quot.sound
+MODULE SpikeRotation 15
+CHECK SpikeRotation other AdaptiveSpike.turnY | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.velocity_bound | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.tilt.eq_1 | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.rotated_bound | propext Classical.choice Quot.sound
+CHECK SpikeRotation other AdaptiveSpike.velocity | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.rotated_law | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.turnY.eq_1 | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.rotation_moment | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.turnX.eq_1 | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.tilt._proof_1 | propext
+CHECK SpikeRotation other AdaptiveSpike.tilt | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.tilt_derivative | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.rotated_law._simp_1_2 | propext Classical.choice Quot.sound
+CHECK SpikeRotation other AdaptiveSpike.turnX | propext Classical.choice Quot.sound
+CHECK SpikeRotation proof AdaptiveSpike.velocity.eq_1 | propext Classical.choice Quot.sound
+PASS 15 modules, 204 entries, 204 distinct names, 162 theorem entries
