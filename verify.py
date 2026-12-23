@@ -54,8 +54,19 @@ def integrity(root=ROOT):
 
 def inventory(src=SRC):
     order = read(src/"modules.txt").splitlines()
-    require(len(order)==len(set(order))==15 and set(order)=={p.stem for p in src.glob("*.lean")},
-            "module inventory")
+    full = read(src/"full.txt").splitlines()
+    require(len(order)==len(set(order))==15 and len(set(order+full))==len(order+full) and
+            set(order+full)=={p.stem for p in src.glob("*.lean")}, "module inventory")
+    seen = set(order)
+    for name in full:
+        s = read(src/(name+".lean"))
+        require(re.fullmatch("Spike[A-Za-z]+",name) and
+                not re.search(r"\b(sorry|axiom|admit|unsafe|native_decide)\b",s),"proof source")
+        for imp in re.findall(r"^import (\S+)$",s,re.M):
+            require(imp in seen or imp.startswith("Mathlib."),"unknown or later import "+imp)
+        seen.add(name)
+    listed = re.findall(r"^import (Spike\S+)$",read(CHECKS/"Full.lean"),re.M)
+    require(listed==full,"complete proof modules")
     targets = {}
     for name in order:
         require(re.fullmatch("Spike[A-Za-z]+",name),"module path")
@@ -241,7 +252,16 @@ def run(args):
         audit(targets,log,new)
         require(log==direct and new==inspection, "fresh proof reports differ")
         require(lean(CHECKS/"Statements.lean",env).split()==types.split(), "statement display differs")
+        for name in read(SRC/"full.txt").splitlines():
+            print("Checking",name,flush=True)
+            require(not lean(SRC/(name+".lean"),env,obj/(name+".olean")),"output of "+name)
+        report = lean(CHECKS/"Full.lean",env)
+        if args.show:
+            print(report)
+        else:
+            require(report.split()==read(LOGS/"full.log").split(),"report on the complete proofs")
         print(SUMMARY,flush=True)
+        print(report.splitlines()[0],flush=True)
         print("78 theorem types and axiom reports, 17 definition or inductive displays.",flush=True)
     if args.reproduce:
         out = Path(args.reproduce).resolve()
@@ -258,6 +278,7 @@ if __name__=="__main__":
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--audit",action="store_true",help="check only saved evidence")
     modes.add_argument("--reproduce",metavar="NEW_DIR",help="also regenerate all illustrations")
+    parser.add_argument("--show",action="store_true",help="print the report on the complete proofs")
     try:
         run(parser.parse_args())
     except (BadCheck,ValueError,OSError,subprocess.CalledProcessError,KeyError) as error:

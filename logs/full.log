@@ -1,0 +1,83 @@
+FULL 9 modules, 321 constants, 271 theorems
+def AdaptiveSpike.goeFlat : (d : ℕ) → MeasureTheory.Measure (AdaptiveSpike.Flat d) :=
+fun d => MeasureTheory.Measure.map AdaptiveSpike.symm (ProbabilityTheory.stdGaussian (AdaptiveSpike.Flat d))
+def AdaptiveSpike.logLR : {d : ℕ} →
+  (ℕ → AdaptiveSpike.Vec d) → (ℕ → AdaptiveSpike.Vec d) → ℝ → AdaptiveSpike.Vec d → ℕ → ℝ :=
+fun {d} x n lam v T =>
+  √↑d * lam *
+        ∑ j ∈ Finset.range T,
+          (inner ℝ (x j) v ^ 2 * inner ℝ (n j) (x j) / √2 +
+            inner ℝ (x j) v * inner ℝ ((AdaptiveSpike.resid x (j + 1)) (n j)) v) -
+      ↑d * lam ^ 2 / 2 * ∑ j ∈ Finset.range T, inner ℝ (x j) v ^ 2 +
+    ↑d * lam ^ 2 / 4 * (∑ j ∈ Finset.range T, inner ℝ (x j) v ^ 2) ^ 2
+@AdaptiveSpike.sphereLaw_projective : ∀ {E : Type u_1} [inst : NormedAddCommGroup E] [inst_1 : InnerProductSpace ℝ E]
+  [inst_2 : FiniteDimensional ℝ E] [inst_3 : MeasurableSpace E] [BorelSpace E] [Nontrivial E] (B A : E →ₗ[ℝ] E),
+  LinearMap.det B = 1 →
+    (∀ (x : E), A (B x) = x) →
+      ∀ (F : E → ENNReal),
+        Measurable F →
+          ∫⁻ (v : E), F (AdaptiveSpike.unitize (A v)) ∂AdaptiveSpike.sphereLaw E =
+            ∫⁻ (v : E), ENNReal.ofReal (‖B v‖ ^ Module.finrank ℝ E)⁻¹ * F v ∂AdaptiveSpike.sphereLaw E
+@AdaptiveSpike.goe_split : ∀ {d : ℕ},
+  0 < d →
+    ∀ (P P' : AdaptiveSpike.Vec d →ₗ[ℝ] AdaptiveSpike.Vec d) (x : AdaptiveSpike.Vec d),
+      ‖x‖ = 1 →
+        (∀ (y z : AdaptiveSpike.Vec d), inner ℝ (P y) z = inner ℝ y (P z)) →
+          (∀ (y : AdaptiveSpike.Vec d), P (P y) = P y) →
+            P x = x →
+              (∀ (y : AdaptiveSpike.Vec d), P' y = P y - inner ℝ x y • x) →
+                ∀ (Φ : AdaptiveSpike.Flat d → ENNReal),
+                  Measurable Φ →
+                    ∫⁻ (W : AdaptiveSpike.Flat d), Φ (AdaptiveSpike.sand P W) ∂AdaptiveSpike.goeFlat d =
+                      ∫⁻ (z : AdaptiveSpike.Vec d),
+                        ∫⁻ (W : AdaptiveSpike.Flat d),
+                          Φ
+                            (AdaptiveSpike.outer x (AdaptiveSpike.column P x z) +
+                              AdaptiveSpike.sand P'
+                                W) ∂AdaptiveSpike.goeFlat d ∂ProbabilityTheory.stdGaussian (AdaptiveSpike.Vec d)
+@AdaptiveSpike.goe_shift : ∀ {d : ℕ},
+  0 < d →
+    ∀ (lam : ℝ) (w : AdaptiveSpike.Vec d) (F : AdaptiveSpike.Flat d → ENNReal),
+      Measurable F →
+        ∫⁻ (W : AdaptiveSpike.Flat d), F (W + lam • AdaptiveSpike.tens w w) ∂AdaptiveSpike.goeFlat d =
+          ∫⁻ (W : AdaptiveSpike.Flat d),
+            ENNReal.ofReal (Real.exp (↑d * lam / 2 * inner ℝ (AdaptiveSpike.tens w w) W - ↑d * lam ^ 2 / 4 * ‖w‖ ^ 4)) *
+              F W ∂AdaptiveSpike.goeFlat d
+@AdaptiveSpike.goe_expose : ∀ {d : ℕ} {X : ℕ → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d},
+  0 < d →
+    AdaptiveSpike.Exposure X →
+      ∀ {T : ℕ},
+        T ≤ d →
+          ∀ (F : (ℕ → AdaptiveSpike.Vec d) × AdaptiveSpike.Flat d → ENNReal),
+            Measurable F →
+              ∫⁻ (W : AdaptiveSpike.Flat d), F (AdaptiveSpike.run X W T, W) ∂AdaptiveSpike.goeFlat d =
+                ∫⁻ (n : ℕ → AdaptiveSpike.Vec d),
+                  ∫⁻ (W : AdaptiveSpike.Flat d),
+                    F
+                      (AdaptiveSpike.simR X n T,
+                        AdaptiveSpike.known X T (AdaptiveSpike.simR X n T) +
+                          AdaptiveSpike.sand (AdaptiveSpike.resid (fun i => X i (AdaptiveSpike.simR X n T)) T)
+                            W) ∂AdaptiveSpike.goeFlat
+                      d ∂AdaptiveSpike.draws (ProbabilityTheory.stdGaussian (AdaptiveSpike.Vec d))
+@AdaptiveSpike.run_eq_build : ∀ {d : ℕ} (q : ℕ → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d)
+  (M : AdaptiveSpike.Flat d) {j : ℕ},
+  j ≤ d → AdaptiveSpike.run q M j = (AdaptiveSpike.build q (AdaptiveSpike.run (AdaptiveSpike.dir q) M j) j).2
+@AdaptiveSpike.axis_ortho : ∀ {d : ℕ} (q : ℕ → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d)
+  (n : ℕ → AdaptiveSpike.Vec d), AdaptiveSpike.Ortho (fun j => AdaptiveSpike.axis q j n) d
+@AdaptiveSpike.spiked_reduction : ∀ {d : ℕ},
+  0 < d →
+    ∀ (q : ℕ → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d),
+      (∀ (j : ℕ), Measurable (q j)) →
+        ∀ {T : ℕ},
+          T ≤ d →
+            ∀ (lam : ℝ) {v : AdaptiveSpike.Vec d},
+              ‖v‖ = 1 →
+                ∀ (F : (ℕ → AdaptiveSpike.Vec d) → ENNReal),
+                  Measurable F →
+                    ∫⁻ (W : AdaptiveSpike.Flat d),
+                        F (AdaptiveSpike.run q (W + lam • AdaptiveSpike.tens v v) T) ∂AdaptiveSpike.goeFlat d =
+                      ∫⁻ (n : ℕ → AdaptiveSpike.Vec d),
+                        ENNReal.ofReal (Real.exp (AdaptiveSpike.logLR (fun j => AdaptiveSpike.axis q j n) n lam v T)) *
+                          F
+                            (AdaptiveSpike.fresh q T
+                              n) ∂AdaptiveSpike.draws (ProbabilityTheory.stdGaussian (AdaptiveSpike.Vec d))

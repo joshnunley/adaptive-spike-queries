@@ -4,6 +4,16 @@ The map below follows the numbered equations of *Detecting and Estimating a Spik
 
 Throughout, a = λ² > 1, R = (a−1)/a is `ceiling` applied to a, bₜ = aᵗ/√(2dR³), Bₜ = aᵗ/d. Product j starts at one. K = ⌊(logₐ d)/8⌋. Theorems 1 and 2 allow prior or worst-case performance by rotating the procedure. The reductions to a padded sequence of orthogonal unit queries and from worst-case to prior, the conditional GOE construction (7)–(10) and the interpretation of scalar draws as a transcript all have written proofs.
 
+## Reduction to fresh Gaussian columns
+
+This part is complete, from the matrix model to the reduced law. It is listed in [full.txt](lean/full.txt), its main results are displayed in [this log](logs/full.log), and it does not use the modules below. The three theorems are being built on top of it.
+
+* [SpikeTensor](lean/SpikeTensor.lean) defines the ensemble `goeFlat` as the law of (Z+Zᵀ)/√(2d) with independent standard normal entries. `goe_split` exposes one column and `goe_shift` is the Cameron–Martin formula for a rank-one spike.
+* [SpikeModel](lean/SpikeModel.lean) defines the replies `run` of a matrix to arbitrary measurable adaptive queries and proves that they are computed from the replies to orthonormal queries (`run_eq_build`). This is the reduction to orthogonal unit queries, with a default direction when a query adds nothing new.
+* [SpikeExpose](lean/SpikeExpose.lean) `goe_expose` is the conditional construction (7)–(10) of the ensemble: the replies come from independent standard Gaussian vectors, and the remaining compressed matrix is independent of them.
+* [SpikeReduce](lean/SpikeReduce.lean) `spiked_reduction`: for every d ≥ 1, T ≤ d, strength λ, unit spike v and all measurable queries, the replies under the spiked model have the law of the replies computed from fresh Gaussian vectors, reweighted by the explicit likelihood ratio `logLR`.
+* [SpikeSphere](lean/SpikeSphere.lean) `sphereLaw_projective` is the change of variables on the sphere under a linear map of determinant one.
+
 ## Shared prefix · Lemma 4, (11)
 
 [SpikePrefix](lean/SpikePrefix.lean) uses `pair`(T,Q) = (T²−Q)/2 for trace T and squared Frobenius norm Q. For a covariance matrix this equals the sum of the principal minors of order two. The spectral theorem and covariance construction are used in the paper.
