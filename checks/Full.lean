@@ -86,6 +86,7 @@ import SpikeMean
 import SpikeMeanLaw
 import SpikeEigenLaw
 import SpikeTheoremTwo
+import SpikeSame
 import Lean.Util.CollectAxioms
 open Lean
 
@@ -174,3 +175,5 @@ run_cmd do
 #print AdaptiveSpike.Estimate.leadOverlap
 #check @AdaptiveSpike.eigen_tail_law
 #check @AdaptiveSpike.eigen_mean_law
+#print AdaptiveSpike.lanczos
+#check @AdaptiveSpike.lanczos_estimation

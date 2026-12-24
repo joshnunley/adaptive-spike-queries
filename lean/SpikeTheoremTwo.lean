@@ -159,6 +159,60 @@ theorem eigen_tail_law {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hη1 : η < 
   have hd0 : 0 < d := by omega
   exact ⟨chebAlg d, chebEst hd0 l (min T (cut l d)), h2 d (by omega) hd0 T⟩
 
+theorem eigen_mean_upper {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, ∀ T, ∀ (A : Algorithm d) (q : Estimate A),
+      ∫⁻ v, q.leadOverlap T l v ∂(sphereLaw (Vec d))
+        ≤ eigMean (top l) ((l ^ 2) ^ T / d) + ENNReal.ofReal ε := by
+  have hR := top_pos (show 1 < l ^ 2 by nlinarith)
+  have hε3 : 0 < ε / 3 := by positivity
+  obtain ⟨m, δ, hδ, hm, hδε, hi⟩ := exists_grid one_pos hε3
+  obtain ⟨D₁, h1⟩ := common_bound fun i him => eigen_upper hl (hi i him).1 (hi i him).2 hε3
+  refine ⟨max D₁ 1, fun d hd T A q => ?_⟩
+  have hd0 : 0 < d := by omega
+  have : Nontrivial (Vec d) := nontrivial_of_finrank_pos (R := ℝ) (by
+    rw [finrank_euclideanSpace_fin]; omega)
+  rw [q.leadOverlap_trial hd0]
+  have hle : ∀ p, q.lead T l p ≤ 1 := fun p => leadOv_le_one hd0 _ (q.unit _ _)
+  refine (mean_le (P := trial (sphereLaw (Vec d)) A) (P' := gaussianReal 0 1) (ε₁ := ε / 3) (ε₂ := 0)
+    (q.measurable_lead hd0 T l) ((measurable_wval (top l) ((l ^ 2) ^ T / d)).div_const (top l)) (ae_of_all _ hle)
+    (fun g => div_nonneg (wval_nonneg hR (by positivity)) hR.le) hδ.le hε3.le le_rfl hm le_rfl
+    (fun i him => ?_) ?_).trans (add_le_add le_rfl (ENNReal.ofReal_le_ofReal (by linarith)))
+  · rw [← q.leadExceed_trial hd0]
+    exact h1 d (by omega) i him T A q
+  · have : {p | 1 + δ < q.lead T l p} = ∅ := by
+      ext p
+      simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
+      linarith [hle p]
+    rw [this, measure_empty]; exact zero_le
+
+theorem eigen_mean_lower {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      eigMean (top l) ((l ^ 2) ^ T / d)
+        ≤ (chebEst hd l (min T (cut l d))).leadOverlap T l v + ENNReal.ofReal ε := by
+  have hR := top_pos (show 1 < l ^ 2 by nlinarith)
+  have hε3 : 0 < ε / 3 := by positivity
+  obtain ⟨m, δ, hδ, hm, hδε, hi⟩ := exists_grid one_pos hε3
+  obtain ⟨D₂, h2⟩ := common_bound fun i him => eigen_lower hl (hi i him).1 (hi i him).2 hε3
+  refine ⟨D₂, fun d hd hd0 T v hv => ?_⟩
+  set q := chebEst hd0 l (min T (cut l d)) with hq
+  have e1 : q.leadOverlap T l v = ∫⁻ p, ENNReal.ofReal (q.lead T l p) ∂(trial (Measure.dirac v) (chebAlg d)) := by
+    rw [← q.leadOverlap_trial hd0, lintegral_dirac]
+  rw [e1]
+  have hlt : ∀ g : ℝ, wval (top l) ((l ^ 2) ^ T / d * g ^ 2) / top l ≤ 1 := fun g => by
+    rw [div_le_one hR]; exact (wval_lt hR (by positivity)).le
+  refine (mean_le (P := gaussianReal 0 1) (P' := trial (Measure.dirac v) (chebAlg d)) (ε₁ := ε / 3) (ε₂ := 0)
+    ((measurable_wval (top l) ((l ^ 2) ^ T / d)).div_const (top l)) (q.measurable_lead hd0 T l)
+    (ae_of_all _ hlt) (fun p => leadOv_nonneg hd0 _ _)
+    hδ.le hε3.le le_rfl hm le_rfl (fun i him => ?_) ?_).trans
+    (add_le_add le_rfl (ENNReal.ofReal_le_ofReal (by linarith)))
+  · rw [← q.leadExceed_trial hd0, lintegral_dirac]
+    exact h2 d hd i him hd0 T v hv
+  · have : {g : ℝ | 1 + δ < wval (top l) ((l ^ 2) ^ T / d * g ^ 2) / top l} = ∅ := by
+      ext g
+      simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
+      linarith [hlt g]
+    rw [this, measure_empty]; exact zero_le
+
 /-- **Theorem 2 for the leading eigenline, the mean.** Uniformly over all horizons `T`, the largest mean
 squared overlap with the leading eigenline is the mean of `W_T / R`, up to `ε`. -/
 theorem eigen_mean_law {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
@@ -167,48 +221,10 @@ theorem eigen_mean_law {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
         ≤ eigMean (top l) ((l ^ 2) ^ T / d) + ENNReal.ofReal ε) ∧
       ∃ (A : Algorithm d) (q : Estimate A), ∀ v : Vec d, ‖v‖ = 1 →
         eigMean (top l) ((l ^ 2) ^ T / d) ≤ q.leadOverlap T l v + ENNReal.ofReal ε := by
-  have hR := top_pos (show 1 < l ^ 2 by nlinarith)
-  have hε3 : 0 < ε / 3 := by positivity
-  obtain ⟨m, δ, hδ, hm, hδε, hi⟩ := exists_grid one_pos hε3
-  obtain ⟨D₁, h1⟩ := common_bound fun i him => eigen_upper hl (hi i him).1 (hi i him).2 hε3
-  obtain ⟨D₂, h2⟩ := common_bound fun i him => eigen_lower hl (hi i him).1 (hi i him).2 hε3
-  have mw : ∀ B, Measurable fun g : ℝ => wval (top l) (B * g ^ 2) / top l := fun B => (measurable_wval _ B).div_const _
-  refine ⟨max (max D₁ D₂) 1, fun d hd T => ?_⟩
+  obtain ⟨D₁, h1⟩ := eigen_mean_upper hl hε
+  obtain ⟨D₂, h2⟩ := eigen_mean_lower hl hε
+  refine ⟨max (max D₁ D₂) 1, fun d hd T => ⟨h1 d (by omega) T, ?_⟩⟩
   have hd0 : 0 < d := by omega
-  have : Nontrivial (Vec d) := nontrivial_of_finrank_pos (R := ℝ) (by
-    rw [finrank_euclideanSpace_fin]; omega)
-  have hfin : ENNReal.ofReal (2 * δ + ε / 3 + 0) ≤ ENNReal.ofReal ε := ENNReal.ofReal_le_ofReal (by linarith)
-  constructor
-  · intro A q
-    rw [q.leadOverlap_trial hd0]
-    have hle : ∀ p, q.lead T l p ≤ 1 := fun p => leadOv_le_one hd0 _ (q.unit _ _)
-    refine (mean_le (P := trial (sphereLaw (Vec d)) A) (P' := gaussianReal 0 1) (ε₁ := ε / 3) (ε₂ := 0)
-      (q.measurable_lead hd0 T l) (mw ((l ^ 2) ^ T / d)) (ae_of_all _ hle)
-      (fun g => div_nonneg (wval_nonneg hR (by positivity)) hR.le) hδ.le hε3.le le_rfl hm le_rfl
-      (fun i him => ?_) ?_).trans (add_le_add le_rfl hfin)
-    · rw [← q.leadExceed_trial hd0]
-      exact h1 d (by omega) i him T A q
-    · have : {p | 1 + δ < q.lead T l p} = ∅ := by
-        ext p
-        simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
-        linarith [hle p]
-      rw [this, measure_empty]; exact zero_le
-  · set q := chebEst hd0 l (min T (cut l d)) with hq
-    refine ⟨chebAlg d, q, fun v hv => ?_⟩
-    have e1 : q.leadOverlap T l v = ∫⁻ p, ENNReal.ofReal (q.lead T l p) ∂(trial (Measure.dirac v) (chebAlg d)) := by
-      rw [← q.leadOverlap_trial hd0, lintegral_dirac]
-    rw [e1]
-    have hlt : ∀ g : ℝ, wval (top l) ((l ^ 2) ^ T / d * g ^ 2) / top l ≤ 1 := fun g => by
-      rw [div_le_one hR]; exact (wval_lt hR (by positivity)).le
-    refine (mean_le (P := gaussianReal 0 1) (P' := trial (Measure.dirac v) (chebAlg d)) (ε₁ := ε / 3) (ε₂ := 0)
-      (mw ((l ^ 2) ^ T / d)) (q.measurable_lead hd0 T l) (ae_of_all _ hlt) (fun p => leadOv_nonneg hd0 _ _)
-      hδ.le hε3.le le_rfl hm le_rfl (fun i him => ?_) ?_).trans (add_le_add le_rfl hfin)
-    · rw [← q.leadExceed_trial hd0, lintegral_dirac]
-      exact h2 d (by omega) i him hd0 T v hv
-    · have : {g : ℝ | 1 + δ < wval (top l) ((l ^ 2) ^ T / d * g ^ 2) / top l} = ∅ := by
-        ext g
-        simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
-        linarith [hlt g]
-      rw [this, measure_empty]; exact zero_le
+  exact ⟨chebAlg d, chebEst hd0 l (min T (cut l d)), h2 d (by omega) hd0 T⟩
 
 end AdaptiveSpike

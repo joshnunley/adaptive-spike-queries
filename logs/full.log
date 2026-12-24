@@ -1,4 +1,4 @@
-FULL 93 modules, 3166 constants, 2643 theorems
+FULL 94 modules, 3224 constants, 2696 theorems
 def AdaptiveSpike.goeFlat : (d : ℕ) → MeasureTheory.Measure (AdaptiveSpike.Flat d) :=
 fun d => MeasureTheory.Measure.map AdaptiveSpike.symm (ProbabilityTheory.stdGaussian (AdaptiveSpike.Flat d))
 def AdaptiveSpike.logLR : {d : ℕ} →
@@ -508,3 +508,29 @@ fun {d} {A} q T l v =>
                   ‖v‖ = 1 →
                     AdaptiveSpike.eigMean (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) ≤
                       q.leadOverlap T l v + ENNReal.ofReal ε
+def AdaptiveSpike.lanczos : (d : ℕ) → AdaptiveSpike.Algorithm d :=
+fun d =>
+  { Ω := AdaptiveSpike.Vec d, space := WithLp.measurableSpace 2 ((i : Fin d) → (fun x => ℝ) i),
+    ρ := AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d), prob := ⋯, query := fun j u r => AdaptiveSpike.lan u j r,
+    meas := ⋯ }
+@AdaptiveSpike.lanczos_estimation : ∀ {l η θ ε : ℝ},
+  1 < l →
+    0 < η →
+      η < AdaptiveSpike.top l →
+        0 < θ →
+          θ < 1 →
+            0 < ε →
+              ∃ D,
+                ∀ d ≥ D,
+                  ∀ (T : ℕ),
+                    ∃ q,
+                      ∀ (v : AdaptiveSpike.Vec d),
+                        ‖v‖ = 1 →
+                          AdaptiveSpike.capProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η ≤
+                              q.exceed T l v η + ENNReal.ofReal ε ∧
+                            AdaptiveSpike.meanVal (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) ≤
+                                q.overlap T l v + ENNReal.ofReal ε ∧
+                              AdaptiveSpike.eigProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) θ ≤
+                                  q.leadExceed T l v θ + ENNReal.ofReal ε ∧
+                                AdaptiveSpike.eigMean (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) ≤
+                                  q.leadOverlap T l v + ENNReal.ofReal ε
