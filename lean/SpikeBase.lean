@@ -12,6 +12,7 @@ import Mathlib.Probability.Moments.Variance
 import Mathlib.Probability.Kernel.CondDistrib
 import Mathlib.LinearAlgebra.Transvection.Basic
 import Mathlib.Analysis.Matrix.Spectrum
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic
 
 /-! Common imports for the probabilistic part of the formalization. -/

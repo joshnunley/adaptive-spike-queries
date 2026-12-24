@@ -1,4 +1,4 @@
-FULL 9 modules, 321 constants, 271 theorems
+FULL 39 modules, 1579 constants, 1320 theorems
 def AdaptiveSpike.goeFlat : (d : ℕ) → MeasureTheory.Measure (AdaptiveSpike.Flat d) :=
 fun d => MeasureTheory.Measure.map AdaptiveSpike.symm (ProbabilityTheory.stdGaussian (AdaptiveSpike.Flat d))
 def AdaptiveSpike.logLR : {d : ℕ} →
@@ -81,3 +81,133 @@ fun {d} x n lam v T =>
                           F
                             (AdaptiveSpike.fresh q T
                               n) ∂AdaptiveSpike.draws (ProbabilityTheory.stdGaussian (AdaptiveSpike.Vec d))
+def AdaptiveSpike.signal : ℝ → ℕ → ℕ → ℝ :=
+fun l d T => (l ^ 2) ^ T / √(2 * ↑d * (1 - 1 / l ^ 2) ^ 3)
+def AdaptiveSpike.tailProb : ℝ → ENNReal :=
+fun c => (ProbabilityTheory.gaussianReal 0 1) {z | c ≤ z}
+def AdaptiveSpike.limitPower : ℝ → ℝ → ENNReal :=
+fun b c => ∫⁻ (t : ℝ), (ProbabilityTheory.gaussianReal 0 1) {z | c ≤ z + b * t ^ 2} ∂ProbabilityTheory.gaussianReal 0 1
+structure AdaptiveSpike.Algorithm (d : ℕ) : Type 1
+number of parameters: 1
+fields:
+  AdaptiveSpike.Algorithm.Ω : Type
+  AdaptiveSpike.Algorithm.space : MeasurableSpace self.Ω
+  AdaptiveSpike.Algorithm.ρ : MeasureTheory.Measure self.Ω
+  AdaptiveSpike.Algorithm.prob : MeasureTheory.IsProbabilityMeasure self.ρ
+  AdaptiveSpike.Algorithm.query : ℕ → self.Ω → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d
+  AdaptiveSpike.Algorithm.meas : ∀ (j : ℕ), Measurable fun p => self.query j p.1 p.2
+constructor:
+  AdaptiveSpike.Algorithm.mk {d : ℕ} (Ω : Type) [space : MeasurableSpace Ω] (ρ : MeasureTheory.Measure Ω)
+    [prob : MeasureTheory.IsProbabilityMeasure ρ] (query : ℕ → Ω → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d)
+    (meas : ∀ (j : ℕ), Measurable fun p => query j p.1 p.2) : AdaptiveSpike.Algorithm d
+structure AdaptiveSpike.Decision {d : ℕ} (A : AdaptiveSpike.Algorithm d) : Type
+number of parameters: 2
+fields:
+  AdaptiveSpike.Decision.reject : A.Ω → (ℕ → AdaptiveSpike.Vec d) → ENNReal
+  AdaptiveSpike.Decision.meas : Measurable fun p => self.reject p.1 p.2
+  AdaptiveSpike.Decision.le_one : ∀ (ω : A.Ω) (r : ℕ → AdaptiveSpike.Vec d), self.reject ω r ≤ 1
+constructor:
+  AdaptiveSpike.Decision.mk {d : ℕ} {A : AdaptiveSpike.Algorithm d} (reject : A.Ω → (ℕ → AdaptiveSpike.Vec d) → ENNReal)
+    (meas : Measurable fun p => reject p.1 p.2) (le_one : ∀ (ω : A.Ω) (r : ℕ → AdaptiveSpike.Vec d), reject ω r ≤ 1) :
+    AdaptiveSpike.Decision A
+def AdaptiveSpike.Decision.level : {d : ℕ} → {A : AdaptiveSpike.Algorithm d} → AdaptiveSpike.Decision A → ℕ → ENNReal :=
+fun {d} {A} φ T =>
+  ∫⁻ (ω : A.Ω), ∫⁻ (W : AdaptiveSpike.Flat d), φ.reject ω (A.replies T W ω) ∂AdaptiveSpike.goeFlat d ∂A.ρ
+def AdaptiveSpike.Decision.power : {d : ℕ} →
+  {A : AdaptiveSpike.Algorithm d} → AdaptiveSpike.Decision A → ℕ → ℝ → AdaptiveSpike.Vec d → ENNReal :=
+fun {d} {A} φ T l v =>
+  ∫⁻ (ω : A.Ω),
+    ∫⁻ (W : AdaptiveSpike.Flat d),
+      φ.reject ω (A.replies T (W + l • AdaptiveSpike.tens v v) ω) ∂AdaptiveSpike.goeFlat d ∂A.ρ
+def AdaptiveSpike.optimalPower : ℕ → ℕ → ℝ → ℝ → ENNReal :=
+fun d T l α => ⨆ A, ⨆ φ, ⨆ (_ : φ.level T ≤ ENNReal.ofReal α), ⨅ v, ⨅ (_ : ‖v‖ = 1), φ.power T l v
+def AdaptiveSpike.optimalAveragePower : ℕ → ℕ → ℝ → ℝ → ENNReal :=
+fun d T l α =>
+  ⨆ A,
+    ⨆ φ,
+      ⨆ (_ : φ.level T ≤ ENNReal.ofReal α),
+        ∫⁻ (v : AdaptiveSpike.Vec d), φ.power T l v ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d)
+def AdaptiveSpike.mixLaw : ℝ → MeasureTheory.Measure ℝ :=
+fun b =>
+  MeasureTheory.Measure.map (fun p => p.1 + b * p.2 ^ 2)
+    ((ProbabilityTheory.gaussianReal 0 1).prod (ProbabilityTheory.gaussianReal 0 1))
+def AdaptiveSpike.CloseLaws.{u_1} : {S : Type u_1} →
+  [inst : MeasurableSpace S] → MeasureTheory.Measure S → MeasureTheory.Measure S → ℝ → Prop :=
+fun {S} [MeasurableSpace S] μ ν ε =>
+  ∀ (E : Set S), MeasurableSet E → μ E ≤ ν E + ENNReal.ofReal ε ∧ ν E ≤ μ E + ENNReal.ofReal ε
+@AdaptiveSpike.exists_threshold : ∀ {α : ℝ}, 0 < α → α < 1 → ∃ c, AdaptiveSpike.tailProb c = ENNReal.ofReal α
+@AdaptiveSpike.testing_upper : ∀ {a₀ : ℝ},
+  1 < a₀ →
+    ∀ (l₁ c : ℝ) {ε : ℝ},
+      0 < ε →
+        ∃ D,
+          ∀ d ≥ D,
+            ∀ (l : ℝ),
+              0 < l →
+                a₀ ≤ l ^ 2 →
+                  l ≤ l₁ →
+                    ∀ (T : ℕ) (A : AdaptiveSpike.Algorithm d) (φ : AdaptiveSpike.Decision A),
+                      φ.level T ≤ AdaptiveSpike.tailProb c →
+                        ∫⁻ (v : AdaptiveSpike.Vec d), φ.power T l v ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d) ≤
+                          AdaptiveSpike.limitPower (AdaptiveSpike.signal l d T) c + ENNReal.ofReal ε
+@AdaptiveSpike.testing_attained : ∀ {a₀ : ℝ},
+  1 < a₀ →
+    ∀ (l₁ c : ℝ) {ε : ℝ},
+      0 < ε →
+        ∃ D,
+          ∀ d ≥ D,
+            ∀ (l : ℝ),
+              0 < l →
+                a₀ ≤ l ^ 2 →
+                  l ≤ l₁ →
+                    ∀ (T : ℕ),
+                      ∃ φ,
+                        φ.level T = AdaptiveSpike.tailProb c ∧
+                          ∀ (v : AdaptiveSpike.Vec d),
+                            ‖v‖ = 1 →
+                              AdaptiveSpike.limitPower (AdaptiveSpike.signal l d T) c ≤ φ.power T l v + ENNReal.ofReal ε
+@AdaptiveSpike.testing_power : ∀ {a₀ : ℝ},
+  1 < a₀ →
+    ∀ (l₁ : ℝ) {α c : ℝ},
+      AdaptiveSpike.tailProb c = ENNReal.ofReal α →
+        ∀ {ε : ℝ},
+          0 < ε →
+            ∃ D,
+              ∀ d ≥ D,
+                ∀ (l : ℝ),
+                  0 < l →
+                    a₀ ≤ l ^ 2 →
+                      l ≤ l₁ →
+                        ∀ (T : ℕ),
+                          AdaptiveSpike.optimalAveragePower d T l α ≤
+                              AdaptiveSpike.limitPower (AdaptiveSpike.signal l d T) c + ENNReal.ofReal ε ∧
+                            AdaptiveSpike.limitPower (AdaptiveSpike.signal l d T) c ≤
+                              AdaptiveSpike.optimalPower d T l α + ENNReal.ofReal ε
+@AdaptiveSpike.testing_simulation : ∀ {a₀ : ℝ},
+  1 < a₀ →
+    ∀ (l₁ B : ℝ) {ε : ℝ},
+      0 < ε →
+        ∃ D,
+          ∀ d ≥ D,
+            ∀ (l : ℝ),
+              0 < l →
+                a₀ ≤ l ^ 2 →
+                  l ≤ l₁ →
+                    ∀ (T : ℕ),
+                      AdaptiveSpike.signal l d T ≤ B →
+                        (∀ (A : AdaptiveSpike.Algorithm d),
+                            StandardBorelSpace A.Ω →
+                              ∃ κ,
+                                ProbabilityTheory.IsMarkovKernel κ ∧
+                                  (ProbabilityTheory.gaussianReal 0 1).bind ⇑κ = A.nullLaw T ∧
+                                    AdaptiveSpike.CloseLaws (A.spikedLaw T l)
+                                      ((AdaptiveSpike.mixLaw (AdaptiveSpike.signal l d T)).bind ⇑κ) ε) ∧
+                          ∃ g,
+                            Measurable g ∧
+                              MeasureTheory.Measure.map g ((AdaptiveSpike.lanczosCoin d).nullLaw T) =
+                                  ProbabilityTheory.gaussianReal 0 1 ∧
+                                ∀ (v : AdaptiveSpike.Vec d),
+                                  ‖v‖ = 1 →
+                                    AdaptiveSpike.CloseLaws
+                                      (MeasureTheory.Measure.map g ((AdaptiveSpike.lanczosCoin d).pointLaw T l v))
+                                      (AdaptiveSpike.mixLaw (AdaptiveSpike.signal l d T)) ε

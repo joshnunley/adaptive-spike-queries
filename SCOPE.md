@@ -6,13 +6,22 @@ Throughout, a = λ² > 1, R = (a−1)/a is `ceiling` applied to a, bₜ = aᵗ/�
 
 ## Reduction to fresh Gaussian columns
 
-This part is complete, from the matrix model to the reduced law. It is listed in [full.txt](lean/full.txt), its main results are displayed in [this log](logs/full.log), and it does not use the modules below. The three theorems are being built on top of it.
+This part is complete, from the matrix model to the reduced law. It is listed in [full.txt](lean/full.txt), its main results are displayed in [this log](logs/full.log), and it does not use the modules discussed from *Shared prefix* on.
 
 * [SpikeTensor](lean/SpikeTensor.lean) defines the ensemble `goeFlat` as the law of (Z+Zᵀ)/√(2d) with independent standard normal entries. `goe_split` exposes one column and `goe_shift` is the Cameron–Martin formula for a rank-one spike.
 * [SpikeModel](lean/SpikeModel.lean) defines the replies `run` of a matrix to arbitrary measurable adaptive queries and proves that they are computed from the replies to orthonormal queries (`run_eq_build`). This is the reduction to orthogonal unit queries, with a default direction when a query adds nothing new.
 * [SpikeExpose](lean/SpikeExpose.lean) `goe_expose` is the conditional construction (7)–(10) of the ensemble: the replies come from independent standard Gaussian vectors, and the remaining compressed matrix is independent of them.
 * [SpikeReduce](lean/SpikeReduce.lean) `spiked_reduction`: for every d ≥ 1, T ≤ d, strength λ, unit spike v and all measurable queries, the replies under the spiked model have the law of the replies computed from fresh Gaussian vectors, reweighted by the explicit likelihood ratio `logLR`.
 * [SpikeSphere](lean/SpikeSphere.lean) `sphereLaw_projective` is the change of variables on the sphere under a linear map of determinant one.
+
+## Theorem 1, from the matrix model to the final statement
+
+This part is complete as well. It builds on the reduction and is listed in [full.txt](lean/full.txt). It does not use the modules discussed below, which check single steps of the written proofs.
+
+* [SpikeTesting](lean/SpikeTesting.lean) defines `Algorithm` (a coin and measurable queries that depend on the coin and on the earlier replies), `Decision` (a randomized test of the transcript), its `level` and its `power`. `testing_power` is the first claim of Theorem 1: for every compact range of strengths above one and every ε > 0 there is a dimension from which on, for all horizons T, the largest power of a test of level α = P(N ≥ c) is P(N + b_T G² ≥ c) up to ε, both for the worst unit spike and on average over a uniform spike. `testing_upper` and `testing_attained` are its two halves. The attaining test has level exactly α and uses the Lanczos products from a uniform start. `exists_threshold` supplies c for each α in (0,1).
+* [SpikeTheoremOne](lean/SpikeTheoremOne.lean) `testing_simulation` is the second claim. For b_T ≤ B, one Markov kernel maps the law of N to the law of the coin and the transcript under the null hypothesis and the law of N + b_T G² to their law under a uniform spike, up to ε in total variation. The coin space is assumed to be a standard Borel space. Conversely, one function of the Lanczos transcript has law N under the null hypothesis and the law of N + b_T G² up to ε for every unit spike.
+* [SpikeSingle](lean/SpikeSingle.lean) `Flow.single_lower` and [SpikeAny](lean/SpikeAny.lean) carry the comparison for arbitrary queries: the shared prefix, the coupling after it and the single remaining normal variable. [SpikeRates](lean/SpikeRates.lean) `params_exist` chooses the parameters, with an error of order d^(-1/400).
+* [SpikeKrylov](lean/SpikeKrylov.lean), [SpikeKscore](lean/SpikeKscore.lean), [SpikeLanczos](lean/SpikeLanczos.lean) and [SpikeRotate](lean/SpikeRotate.lean) treat the Lanczos products: the exact variance of their score, its law on fresh columns and the invariance under rotations.
 
 ## Shared prefix · Lemma 4, (11)
 
@@ -23,7 +32,9 @@ This part is complete, from the matrix model to the reduced law. It is listed in
 
 [SpikeControl](lean/SpikeControl.lean) gives `propagation` for a finite recursion with bounded innovations (growth factor λ for the active list), `difference_product` for bounded entries with absolute errors and `disagreement` for the sum of new error allowances. The chi-square estimates, conditional total variation bounds through first disagreement, bootstrap on the hidden norm, matrix norm recursion and Gaussian extraction of one independent G are written. In particular, the lemma uses independence under the null construction before restricting to the event of agreement.
 
-## Theorem 1 · detection
+## Theorem 1 · detection, single steps
+
+The full proof is described above. These modules check single steps of the written proof.
 
 * **Lemma 5, (12)–(14).** For a query coefficient u and remaining coordinates v, [SpikeControl](lean/SpikeControl.lean) `shift_energy` computes d‖wⱼ‖². In [SpikeEnergy](lean/SpikeEnergy.lean), set x = u² + ∑vᵢ², t = u². `update` gives x′ and `bill` gives d‖wⱼ‖². `telescope`, `growth`, `energy_bound` and `energy_attained` apply to `Path` with 0 ≤ t ≤ x at every step. The stored sum e equals 2Rd∑‖wⱼ‖². [SpikeScore](lean/SpikeScore.lean) `hidden_energy` takes x₀ ≤ aᴷ/R and gives eR² ≤ a²⁽ᴷ⁺ⁿ⁾, exactly the squared budget (13) after division by 2dR³. Taking t = x attains the growth bound.
 * **§3.1.** `split_budget` checks the rotation and transported means given r > 0 and u² = r−b², where b is the current scalar coefficient. The zero-budget rule, conditional independence of Gaussian outputs, simulator induction and approximation of both observable laws are written. The simulator does not recover v.
