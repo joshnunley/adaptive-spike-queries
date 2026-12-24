@@ -56,7 +56,7 @@ lemma std_second (y : E) :
   rw [lintegral_const_mul _ (by fun_prop), gauss_second, mul_one]
 
 /-- Chebyshev's inequality in the form used below. -/
-lemma cheb {α : Type*} [MeasurableSpace α] (μ : Measure α) {F : α → ℝ} (hF : Measurable F)
+lemma markov_tail {α : Type*} [MeasurableSpace α] (μ : Measure α) {F : α → ℝ} (hF : Measurable F)
     {c C : ℝ} (hc : 0 < c) (h : ∫⁻ a, ENNReal.ofReal (F a) ∂μ ≤ ENNReal.ofReal C) :
     μ {a | c ≤ F a} ≤ ENNReal.ofReal (C / c) := by
   have h1 := mul_meas_ge_le_lintegral (μ := μ) (f := fun a => ENNReal.ofReal (F a)) (by fun_prop)
@@ -69,7 +69,7 @@ lemma cheb {α : Type*} [MeasurableSpace α] (μ : Measure α) {F : α → ℝ} 
 
 lemma std_cheb (y : E) {m X : ℝ} (hX : 0 < X) (hm : 0 < m) (hy : ‖y‖ ^ 2 ≤ m) :
     stdGaussian E {z | X * √m < |⟪y, z⟫|} ≤ ENNReal.ofReal (1 / X ^ 2) := by
-  have h := cheb (stdGaussian E) (F := fun z => ⟪y, z⟫ ^ 2) (by fun_prop)
+  have h := markov_tail (stdGaussian E) (F := fun z => ⟪y, z⟫ ^ 2) (by fun_prop)
     (show 0 < X ^ 2 * m by positivity)
     (C := m) ((std_second y).le.trans (ENNReal.ofReal_le_ofReal hy))
   refine (measure_mono fun z hz => ?_).trans (h.trans_eq ?_)

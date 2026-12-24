@@ -91,7 +91,7 @@ lemma quiet_old (hT : 2 * T ≤ d) (hd : 0 < d) {X : ℝ} (hX : 0 < X) {j : ℕ}
     have hof : Ortho (cutFrame x j p.2) (2 * j + 1) :=
       ((track_frame hT p.2 (ho p.2)).of.mono (show 2 * j + 1 ≤ 2 * T by omega)).congr fun i hi =>
         if_pos (by omega)
-    have h2 := cheb (stdGaussian (Vec d))
+    have h2 := markov_tail (stdGaussian (Vec d))
       (F := fun z => ‖z - resid (cutFrame x j p.2) (2 * j + 1) z‖ ^ 2)
       (by fun_prop) (show 0 < X ^ 2 by positivity) (C := 2 * T) (by
         rw [std_span_second hof, ← ENNReal.ofReal_natCast]
@@ -124,7 +124,7 @@ lemma quiet_ext (hT : 4 * T ≤ d) {X : ℝ} (hX : 0 < X) {j : ℕ} (hj : j < T)
     rw [h4, ENNReal.le_inv_iff_mul_le, mul_comm]
     refine le_trans ?_ h1
     gcongr
-  have h5 := cheb (hiddenLaw x l) (by fun_prop) (show 0 < X ^ 2 / d by positivity) (C := 2 / d) h3
+  have h5 := markov_tail (hiddenLaw x l) (by fun_prop) (show 0 < X ^ 2 / d by positivity) (C := 2 / d) h3
   refine (measure_mono fun p hp => le_of_lt (α := ℝ) hp).trans (h5.trans_eq ?_)
   congr 1; field_simp
 

@@ -128,7 +128,7 @@ lemma Flow.fore_prob (h : Flow K x f P k) (he : Aim K K x f P k l r₀ e) (hr₀
             rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
               ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
             push_cast; rfl
-    have h5 := cheb (stdGaussian (Vec d)) (F := fun g => ∑ i ∈ Finset.range (2 * K), ⟪ys i, g⟫ ^ 2)
+    have h5 := markov_tail (stdGaussian (Vec d)) (F := fun g => ∑ i ∈ Finset.range (2 * K), ⟪ys i, g⟫ ^ 2)
       (by fun_prop) hc h3
     refine (measure_mono fun g hg => ?_).trans (h5.trans_eq ?_)
     · have hg : X ^ 2 * (2 * K * r₀) < ‖_‖ ^ 2 := hg

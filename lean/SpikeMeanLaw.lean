@@ -124,23 +124,25 @@ theorem mean_upper {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
     exact (show δ < q.score T l p - top l * q.lead T l p by linarith).trans_le (le_abs_self _)
   · refine add_le_add le_rfl (ENNReal.ofReal_le_ofReal (by linarith))
 
-/-- One estimate reaches the largest mean squared overlap for every spike. -/
-theorem mean_lower {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
+/-- Estimates that reach the largest probabilities at all levels reach the largest mean. -/
+theorem mean_from_tail {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) (A : ∀ d, Algorithm d)
+    (E : ∀ d, 0 < d → ℕ → Estimate (A d))
+    (h : ∀ η, 0 < η → η < top l → ∀ ε, 0 < ε → ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      capProb (top l) ((l ^ 2) ^ T / d) η ≤ (E d hd T).exceed T l v η + ENNReal.ofReal ε) :
     ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
-      meanVal (top l) ((l ^ 2) ^ T / d)
-        ≤ (chebEst hd l (min T (cut l d))).overlap T l v + ENNReal.ofReal ε := by
+      meanVal (top l) ((l ^ 2) ^ T / d) ≤ (E d hd T).overlap T l v + ENNReal.ofReal ε := by
   have hl0 : 0 < l := by linarith
   have hR := top_pos (show 1 < l ^ 2 by nlinarith)
   have hε3 : 0 < ε / 3 := by positivity
   obtain ⟨m, δ, hδ, hm, hδε, hi⟩ := exists_grid hR hε3
-  obtain ⟨D₁, h1⟩ := common_bound fun i him => exceed_lower hl (hi i him).1 (hi i him).2 hε3
+  obtain ⟨D₁, h1⟩ := common_bound fun i him => h _ (hi i him).1 (hi i him).2 _ hε3
   refine ⟨D₁, fun d hd hd0 T v hv => ?_⟩
-  set q := chebEst hd0 l (min T (cut l d))
-  have e1 : q.overlap T l v = ∫⁻ p, ENNReal.ofReal (q.score T l p) ∂(trial (Measure.dirac v) (chebAlg d)) := by
+  set q := E d hd0 T
+  have e1 : q.overlap T l v = ∫⁻ p, ENNReal.ofReal (q.score T l p) ∂(trial (Measure.dirac v) (A d)) := by
     rw [← q.overlap_trial, lintegral_dirac]
   rw [e1]
   have hlt : ∀ g : ℝ, wval (top l) ((l ^ 2) ^ T / d * g ^ 2) < top l := fun g => wval_lt hR (by positivity)
-  refine (mean_le (P := gaussianReal 0 1) (P' := trial (Measure.dirac v) (chebAlg d)) (ε₁ := ε / 3) (ε₂ := 0)
+  refine (mean_le (P := gaussianReal 0 1) (P' := trial (Measure.dirac v) (A d)) (ε₁ := ε / 3) (ε₂ := 0)
     (measurable_wval (top l) ((l ^ 2) ^ T / d)) (q.measurable_score T l)
     (ae_of_all _ fun g => (hlt g).le.trans (top_le_one hl0)) (fun p => sq_nonneg _) hδ.le hε3.le le_rfl hm
     (top_le_one hl0) (fun i him => ?_) ?_).trans ?_
@@ -152,5 +154,13 @@ theorem mean_lower {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
       linarith [hlt g]
     rw [this, measure_empty]; exact zero_le
   · refine add_le_add le_rfl (ENNReal.ofReal_le_ofReal (by linarith))
+
+/-- One estimate reaches the largest mean squared overlap for every spike. -/
+theorem mean_lower {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      meanVal (top l) ((l ^ 2) ^ T / d)
+        ≤ (chebEst hd l (min T (cut l d))).overlap T l v + ENNReal.ofReal ε :=
+  mean_from_tail hl hε chebAlg (fun _ hd T => chebEst hd l (min T (cut l _)))
+    fun _ hη hηR _ hε => exceed_lower hl hη hηR hε
 
 end AdaptiveSpike

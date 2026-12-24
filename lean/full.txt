@@ -87,3 +87,5 @@ SpikeMeanLaw
 SpikeEigenLaw
 SpikeTheoremTwo
 SpikeSame
+SpikePoly
+SpikePolyLaw

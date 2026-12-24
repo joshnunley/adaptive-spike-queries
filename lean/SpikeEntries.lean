@@ -45,7 +45,7 @@ lemma kfresh_span (u : Vec d) {i : ℕ} (hi : i < d) {Y : ℝ} (hY : 0 < Y) :
   have ho : Ortho (f n) (i + 1) := ((kfresh_ortho u n).mono (show i + 1 ≤ d by omega)).congr fun m hm => by
     simp only [hf]; rw [if_pos (by omega)]
   have h1 := std_span_second ho
-  have h2 := cheb (stdGaussian (Vec d)) (F := fun z => ‖z - resid (f n) (i + 1) z‖ ^ 2)
+  have h2 := markov_tail (stdGaussian (Vec d)) (F := fun z => ‖z - resid (f n) (i + 1) z‖ ^ 2)
     ((measurable_id.sub (Measurable.resid' measurable_const measurable_id _)).norm.pow_const 2) hY
     (C := (i + 1 : ℕ)) (by rw [h1, ENNReal.ofReal_natCast])
   refine h2.trans_eq ?_

@@ -87,6 +87,8 @@ import SpikeMeanLaw
 import SpikeEigenLaw
 import SpikeTheoremTwo
 import SpikeSame
+import SpikePoly
+import SpikePolyLaw
 import Lean.Util.CollectAxioms
 open Lean
 
@@ -177,3 +179,7 @@ run_cmd do
 #check @AdaptiveSpike.eigen_mean_law
 #print AdaptiveSpike.lanczos
 #check @AdaptiveSpike.lanczos_estimation
+#print AdaptiveSpike.cheb
+#print AdaptiveSpike.poly
+#print AdaptiveSpike.polyEst
+#check @AdaptiveSpike.polynomial_readout

@@ -23,7 +23,7 @@ lemma sphere_small (hd : 0 < d) {g : Vec d} {c G : ℝ} (hc : 0 < c) (hg : ‖g�
   have hdd : √(d : ℝ) * √d = d := Real.mul_self_sqrt hdr.le
   rw [sphere_apply (measurableSet_lt measurable_const (by fun_prop))]
   have h1 := std_norm_cheb hd (half_pos hsd)
-  have h2 := cheb (stdGaussian (Vec d)) (F := fun n => ⟪g, n⟫ ^ 2) (by fun_prop)
+  have h2 := markov_tail (stdGaussian (Vec d)) (F := fun n => ⟪g, n⟫ ^ 2) (by fun_prop)
     (show 0 < c ^ 2 * d / 2 by positivity) (C := G ^ 2)
     ((std_second g).le.trans (ENNReal.ofReal_le_ofReal (by gcongr)))
   have h3 := meas_or _ (by positivity) (by positivity) h1 h2

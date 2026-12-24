@@ -172,7 +172,7 @@ theorem weight (hK : 0 < K) {s : Vec d} (h0 : ⟪b i₀, s⟫ = 0) (hs : ‖s‖
     exact mul_le_one₀ (pow_le_one₀ (abs_nonneg _) (coord_le (b.orthonormal.1 i₀).le v)) (by positivity)
       (pow_le_one₀ (abs_nonneg _) (coord_le hs v))
   have h1 : tilted K S A ≤ ENNReal.ofReal (1 / (K * g) / c) := by
-    refine (measure_mono hle).trans (cheb _ hm hc ?_)
+    refine (measure_mono hle).trans (markov_tail _ hm hc ?_)
     rw [← ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun v => by positivity)]
     exact ENNReal.ofReal_le_ofReal (h.moment hK h0 hs)
   have h2 : ∫⁻ v, ENNReal.ofReal (Real.exp (expo K S v)) ∂(sphereLaw (Vec d)) = ENNReal.ofReal (mass K S) :=

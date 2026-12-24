@@ -150,7 +150,7 @@ lemma new_direction (hT : 4 * T ≤ d) (hd : 0 < d) (l : ℝ) {w : (ℕ → Vec 
     rw [h4, ENNReal.le_inv_iff_mul_le, mul_comm]
     refine le_trans ?_ h1
     gcongr
-  have h5 := cheb (hiddenLaw x l) (by fun_prop) (show 0 < u ^ 2 by positivity) (C := 2 / d) h3
+  have h5 := markov_tail (hiddenLaw x l) (by fun_prop) (show 0 < u ^ 2 by positivity) (C := 2 / d) h3
   refine (measure_mono fun p hp => le_of_lt (α := ℝ) hp).trans (h5.trans_eq ?_)
   congr 1; field_simp
 

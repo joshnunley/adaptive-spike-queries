@@ -110,10 +110,9 @@ theorem eigen_upper {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hη1 : η < 1) 
   rw [add_assoc, add_assoc, ← ENNReal.ofReal_add hε3.le hε3.le, ← ENNReal.ofReal_add hε3.le (by positivity)]
   congr 2; ring
 
-theorem eigen_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hη1 : η < 1) (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
-      eigProb (top l) ((l ^ 2) ^ T / d) η
-        ≤ (chebEst hd l (min T (cut l d))).leadExceed T l v η + ENNReal.ofReal ε := by
+theorem eigen_core_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hη1 : η < 1) (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, 0 < d → ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      eigProb (top l) ((l ^ 2) ^ T / d) η ≤ leadCore l (min T (cut l d)) v η + ENNReal.ofReal ε := by
   have hR := top_pos (show 1 < l ^ 2 by nlinarith)
   have hε3 : 0 < ε / 3 := by positivity
   have hRη : 0 < top l * η := by positivity
@@ -137,12 +136,18 @@ theorem eigen_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hη1 : η < 1) 
     simpa using this
   have k2 := core_transfer hd0 hl hζ0 (h2 d (by omega)) T₁ hη
   rw [leadCore_average hd0 l T₁ hv] at k2
-  have k3 := leadCore_le hd0 l (min_le_left T (cut l d)) v hη
   rw [eigProb_eq hR]
-  refine (hζ B (by positivity)).trans ((add_le_add (k1.trans (add_le_add (k2.trans
-    (add_le_add k3 le_rfl)) le_rfl)) le_rfl).trans_eq ?_)
+  refine (hζ B (by positivity)).trans ((add_le_add (k1.trans (add_le_add k2 le_rfl)) le_rfl).trans_eq ?_)
   rw [add_assoc, add_assoc, ← ENNReal.ofReal_add hε3.le hε3.le, ← ENNReal.ofReal_add hε3.le (by positivity)]
   congr 2; ring
+
+theorem eigen_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hη1 : η < 1) (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      eigProb (top l) ((l ^ 2) ^ T / d) η
+        ≤ (chebEst hd l (min T (cut l d))).leadExceed T l v η + ENNReal.ofReal ε := by
+  obtain ⟨D, h⟩ := eigen_core_lower hl hη hη1 hε
+  exact ⟨D, fun d hd hd0 T v hv => (h d hd hd0 T v hv).trans
+    (add_le_add (leadCore_le hd0 l (min_le_left T (cut l d)) v hη) le_rfl)⟩
 
 /-- **Theorem 2 for the leading eigenline, the tail.** Uniformly over all horizons `T`, the largest
 probability that the squared overlap with the leading eigenline exceeds `η` is the probability that
@@ -185,22 +190,24 @@ theorem eigen_mean_upper {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
       linarith [hle p]
     rw [this, measure_empty]; exact zero_le
 
-theorem eigen_mean_lower {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
+theorem eigen_mean_from_tail {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) (A : ∀ d, Algorithm d)
+    (E : ∀ d, 0 < d → ℕ → Estimate (A d))
+    (h : ∀ η, 0 < η → η < 1 → ∀ ε, 0 < ε → ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      eigProb (top l) ((l ^ 2) ^ T / d) η ≤ (E d hd T).leadExceed T l v η + ENNReal.ofReal ε) :
     ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
-      eigMean (top l) ((l ^ 2) ^ T / d)
-        ≤ (chebEst hd l (min T (cut l d))).leadOverlap T l v + ENNReal.ofReal ε := by
+      eigMean (top l) ((l ^ 2) ^ T / d) ≤ (E d hd T).leadOverlap T l v + ENNReal.ofReal ε := by
   have hR := top_pos (show 1 < l ^ 2 by nlinarith)
   have hε3 : 0 < ε / 3 := by positivity
   obtain ⟨m, δ, hδ, hm, hδε, hi⟩ := exists_grid one_pos hε3
-  obtain ⟨D₂, h2⟩ := common_bound fun i him => eigen_lower hl (hi i him).1 (hi i him).2 hε3
+  obtain ⟨D₂, h2⟩ := common_bound fun i him => h _ (hi i him).1 (hi i him).2 _ hε3
   refine ⟨D₂, fun d hd hd0 T v hv => ?_⟩
-  set q := chebEst hd0 l (min T (cut l d)) with hq
-  have e1 : q.leadOverlap T l v = ∫⁻ p, ENNReal.ofReal (q.lead T l p) ∂(trial (Measure.dirac v) (chebAlg d)) := by
+  set q := E d hd0 T with hq
+  have e1 : q.leadOverlap T l v = ∫⁻ p, ENNReal.ofReal (q.lead T l p) ∂(trial (Measure.dirac v) (A d)) := by
     rw [← q.leadOverlap_trial hd0, lintegral_dirac]
   rw [e1]
   have hlt : ∀ g : ℝ, wval (top l) ((l ^ 2) ^ T / d * g ^ 2) / top l ≤ 1 := fun g => by
     rw [div_le_one hR]; exact (wval_lt hR (by positivity)).le
-  refine (mean_le (P := gaussianReal 0 1) (P' := trial (Measure.dirac v) (chebAlg d)) (ε₁ := ε / 3) (ε₂ := 0)
+  refine (mean_le (P := gaussianReal 0 1) (P' := trial (Measure.dirac v) (A d)) (ε₁ := ε / 3) (ε₂ := 0)
     ((measurable_wval (top l) ((l ^ 2) ^ T / d)).div_const (top l)) (q.measurable_lead hd0 T l)
     (ae_of_all _ hlt) (fun p => leadOv_nonneg hd0 _ _)
     hδ.le hε3.le le_rfl hm le_rfl (fun i him => ?_) ?_).trans
@@ -212,6 +219,13 @@ theorem eigen_mean_lower {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
       simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
       linarith [hlt g]
     rw [this, measure_empty]; exact zero_le
+
+theorem eigen_mean_lower {l ε : ℝ} (hl : 1 < l) (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      eigMean (top l) ((l ^ 2) ^ T / d)
+        ≤ (chebEst hd l (min T (cut l d))).leadOverlap T l v + ENNReal.ofReal ε :=
+  eigen_mean_from_tail hl hε chebAlg (fun _ hd T => chebEst hd l (min T (cut l _)))
+    fun _ hη hη1 _ hε => eigen_lower hl hη hη1 hε
 
 /-- **Theorem 2 for the leading eigenline, the mean.** Uniformly over all horizons `T`, the largest mean
 squared overlap with the leading eigenline is the mean of `W_T / R`, up to `ε`. -/

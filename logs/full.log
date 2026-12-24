@@ -1,4 +1,4 @@
-FULL 94 modules, 3224 constants, 2696 theorems
+FULL 99 modules, 3373 constants, 2823 theorems
 def AdaptiveSpike.goeFlat : (d : ℕ) → MeasureTheory.Measure (AdaptiveSpike.Flat d) :=
 fun d => MeasureTheory.Measure.map AdaptiveSpike.symm (ProbabilityTheory.stdGaussian (AdaptiveSpike.Flat d))
 def AdaptiveSpike.logLR : {d : ℕ} →
@@ -534,3 +534,31 @@ fun d =>
                                   q.leadExceed T l v θ + ENNReal.ofReal ε ∧
                                 AdaptiveSpike.eigMean (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) ≤
                                   q.leadOverlap T l v + ENNReal.ofReal ε
+def AdaptiveSpike.cheb : ℝ → ℕ → ℝ :=
+fun z x => Nat.brecOn x (AdaptiveSpike.cheb._f z)
+def AdaptiveSpike.poly : {d : ℕ} → ℝ → (ℕ → AdaptiveSpike.Vec d) → ℕ → AdaptiveSpike.Vec d :=
+fun {d} l f T => ∑ j ∈ Finset.range (T + 1), AdaptiveSpike.cheb (l + 1 / l) j • f j
+def AdaptiveSpike.polyEst : {d : ℕ} → 0 < d → ℝ → ℕ → AdaptiveSpike.Estimate (AdaptiveSpike.chebAlg d) :=
+fun {d} hd l T =>
+  { out := fun u r => AdaptiveSpike.pick (fun x => 0) 0 (AdaptiveSpike.poly l (fun j => AdaptiveSpike.chebQ u j r) T),
+    meas := ⋯, unit := ⋯ }
+@AdaptiveSpike.polynomial_readout : ∀ {l η θ ε : ℝ},
+  1 < l →
+    0 < η →
+      η < AdaptiveSpike.top l →
+        0 < θ →
+          θ < 1 →
+            0 < ε →
+              ∃ D,
+                ∀ d ≥ D,
+                  ∀ (hd : 0 < d) (T : ℕ) (v : AdaptiveSpike.Vec d),
+                    ‖v‖ = 1 →
+                      have q := AdaptiveSpike.polyEst hd l (min T (AdaptiveSpike.cut l d));
+                      AdaptiveSpike.capProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η ≤
+                          q.exceed T l v η + ENNReal.ofReal ε ∧
+                        AdaptiveSpike.meanVal (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) ≤
+                            q.overlap T l v + ENNReal.ofReal ε ∧
+                          AdaptiveSpike.eigProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) θ ≤
+                              q.leadExceed T l v θ + ENNReal.ofReal ε ∧
+                            AdaptiveSpike.eigMean (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) ≤
+                              q.leadOverlap T l v + ENNReal.ofReal ε

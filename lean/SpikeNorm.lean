@@ -44,7 +44,7 @@ lemma std_norm_large {δ : ℝ} (hδ : 0 < δ) :
     stdGaussian E {z | (1 + δ) * finrank ℝ E ≤ ‖z‖ ^ 2}
       ≤ ENNReal.ofReal (((1 + δ) * Real.exp (-δ)) ^ (finrank ℝ E / 2 : ℝ)) := by
   set n : ℝ := (finrank ℝ E : ℝ) with hn
-  have h1 := cheb (stdGaussian E) (F := fun z => Real.exp (δ / (2 * (1 + δ)) * ‖z‖ ^ 2)) (by fun_prop)
+  have h1 := markov_tail (stdGaussian E) (F := fun z => Real.exp (δ / (2 * (1 + δ)) * ‖z‖ ^ 2)) (by fun_prop)
     (Real.exp_pos (δ * n / 2)) (std_exp_norm hδ).le
   refine (measure_mono fun z hz => ?_).trans (h1.trans_eq ?_)
   · have hz : (1 + δ) * n ≤ ‖z‖ ^ 2 := hz

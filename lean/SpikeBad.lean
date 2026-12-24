@@ -124,7 +124,7 @@ lemma Flow.noise_prob (h : Flow T x f P k) {X η₁ pη : ℝ} (hX : 0 < X) (hp 
     have m1 : Measurable fun z : Vec d => resid (P j n) (k j) z :=
       Measurable.resid' measurable_const measurable_id _
     have hk := h.kl j hj
-    have h1 := cheb (stdGaussian (Vec d)) (F := fun z => ‖z - resid (P j n) (k j) z‖ ^ 2)
+    have h1 := markov_tail (stdGaussian (Vec d)) (F := fun z => ‖z - resid (P j n) (k j) z‖ ^ 2)
       (by fun_prop) (show 0 < X ^ 2 by positivity) (C := 2 * T) (by
         rw [std_span_second (h.Po j hj n), ← ENNReal.ofReal_natCast]
         refine ENNReal.ofReal_le_ofReal ?_
