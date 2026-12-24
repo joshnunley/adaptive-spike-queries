@@ -165,7 +165,8 @@ lemma Window.d0 (h : Window a₀ l₁ l d T) : 0 < d := by
 observation `obsOf` is exactly normal, and the average likelihood ratio of the algorithm is at least
 that of a single observation, up to an error that vanishes with the dimension. -/
 theorem compare_any (h : Window a₀ l₁ l d T) :
-    ∃ K, ∀ q : ℕ → (ℕ → Vec d) → Vec d, (∀ j, Measurable (q j)) →
+    ∃ K, 0 < K ∧ (l ^ 2) ^ K ≤ scale d ^ 80 ∧ ∀ q : ℕ → (ℕ → Vec d) → Vec d,
+      (∀ j, Measurable (q j)) →
       Measurable (obsOf q l K T (signal l d T)) ∧
       (∀ F : ℝ → ℝ≥0∞, Measurable F → ∫⁻ p, F (obsOf q l K T (signal l d T) p)
         ∂((draws (stdGaussian (Vec d))).prod (gaussianReal 0 1)) = ∫⁻ r, F r ∂(gaussianReal 0 1)) ∧
@@ -174,13 +175,13 @@ theorem compare_any (h : Window a₀ l₁ l d T) :
             ∂((draws (stdGaussian (Vec d))).prod (gaussianReal 0 1))
           ≤ ∫⁻ n, φ n * avgLR (axis q) l T n ∂(draws (stdGaussian (Vec d)))
             + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M) := by
-  obtain ⟨K, hK0, hKT, -, -, hr, hP⟩ := params_exist h.a1 rfl h.big h.l0 h.la h.ll h.Ty h.T1.le h.T2
+  obtain ⟨K, hK0, hKT, -, hKy, hr, hP⟩ := params_exist h.a1 rfl h.big h.l0 h.la h.ll h.Ty h.T1.le h.T2
   have hb := signal_pos (T := T) h.l1 h.d0
   have hbb := signal_bound (T := T) h.l1 h.d0
   have hr1 : 1 ≤ 4 * K * √(pseq (l ^ 2) K) + 2 := by
     have : 0 ≤ 4 * K * √(pseq (l ^ 2) K) := by positivity
     linarith
-  refine ⟨K, fun q hq => ?_⟩
+  refine ⟨K, hK0, hKy, fun q hq => ?_⟩
   have hTd : T ≤ d := by have := h.dT; omega
   have hxo : ∀ n, Ortho (fun j => axis q j n) T := fun n => (axis_ortho q n).mono hTd
   have hflow := flow_any h.dT (measurable_axis hq) (axis_before q) hxo
@@ -235,7 +236,8 @@ lemma measurable_avgLR {q : ℕ → (ℕ → Vec d) → Vec d} (hq : ∀ j, Meas
 
 /-- **Comparison of an adaptive algorithm with a single observation**, in both directions. -/
 theorem compare_both (h : Window a₀ l₁ l d T) :
-    ∃ K, ∀ q : ℕ → (ℕ → Vec d) → Vec d, (∀ j, Measurable (q j)) →
+    ∃ K, 0 < K ∧ (l ^ 2) ^ K ≤ scale d ^ 80 ∧ ∀ q : ℕ → (ℕ → Vec d) → Vec d,
+      (∀ j, Measurable (q j)) →
       Measurable (obsOf q l K T (signal l d T)) ∧
       (∀ F : ℝ → ℝ≥0∞, Measurable F → ∫⁻ p, F (obsOf q l K T (signal l d T) p)
         ∂((draws (stdGaussian (Vec d))).prod (gaussianReal 0 1)) = ∫⁻ r, F r ∂(gaussianReal 0 1)) ∧
@@ -248,8 +250,8 @@ theorem compare_both (h : Window a₀ l₁ l d T) :
           ≤ ∫⁻ p, φ p.1 * mixLR (signal l d T) (obsOf q l K T (signal l d T) p)
             ∂((draws (stdGaussian (Vec d))).prod (gaussianReal 0 1))
             + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M) := by
-  obtain ⟨K, hK⟩ := compare_any h
-  refine ⟨K, fun q hq => ?_⟩
+  obtain ⟨K, hK0, hKy, hK⟩ := compare_any h
+  refine ⟨K, hK0, hKy, fun q hq => ?_⟩
   obtain ⟨mo, hlaw, hcmp⟩ := hK q hq
   have mL := measurable_mixLR (signal l d T)
   have hTd : T ≤ d := by have := h.dT; omega
@@ -269,7 +271,7 @@ theorem power_window (h : Window a₀ l₁ l d T) {Ω : Type*} [MeasurableSpace 
     ∫⁻ ω, ∫⁻ v, ∫⁻ W, φ ω (run (fun j => q j ω) (W + l • tens v v) T) ∂(goeFlat d)
         ∂(sphereLaw (Vec d)) ∂ρ
       ≤ limitPower (signal l d T) c + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M) := by
-  obtain ⟨K, hK⟩ := compare_both h
+  obtain ⟨K, -, -, hK⟩ := compare_both h
   have hTd : T ≤ d := by have := h.dT; omega
   have hb := signal_pos (T := T) h.l1 h.d0
   set b := signal l d T

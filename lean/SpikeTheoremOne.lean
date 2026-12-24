@@ -112,7 +112,7 @@ theorem simulate_window {a₀ l₁ l : ℝ} {T : ℕ} (h : Window a₀ l₁ l d 
       κ ∘ₘ gaussianReal 0 1 = A.nullLaw T ∧
       ∀ M : ℝ, 0 ≤ M → CloseLaws (A.spikedLaw T l) (κ ∘ₘ mixLaw (signal l d T))
         (rate a₀ l₁ d (signal l d T) M) := by
-  obtain ⟨K, hK⟩ := compare_both h
+  obtain ⟨K, -, -, hK⟩ := compare_both h
   have hd0 := h.d0
   have hTd : T ≤ d := by have := h.dT; omega
   set b := signal l d T with hb
@@ -292,9 +292,9 @@ theorem observe_window {a₀ l₁ l : ℝ} {T : ℕ} (h : Window a₀ l₁ l d T
     rw [← lintegral_indicator_one hE, Algorithm.lintegral_null _ T mg mi, ← lintegral_indicator_one hE]
     simp_rw [lanczosStat_out]
     have mp : Measurable fun u : Vec d => ∫⁻ W, E.indicator (1 : ℝ → ℝ≥0∞) (lanOut l K T u W) ∂(goeFlat d) := by
-      have h4 : Measurable fun u : Vec d => lanPow l K T (E.indicator 1) u 0 :=
-        Measurable.comp (g := fun p : Vec d × Vec d => lanPow l K T (E.indicator 1) p.1 p.2)
-          (f := fun u : Vec d => (u, 0)) (measurable_lanPow l K T _ mi) (by fun_prop)
+      have h4 : Measurable fun u : Vec d => lanPow l l K T (E.indicator 1) u 0 :=
+        Measurable.comp (g := fun p : Vec d × Vec d => lanPow l l K T (E.indicator 1) p.1 p.2)
+          (f := fun u : Vec d => (u, 0)) (measurable_lanPow l l K T _ mi) (by fun_prop)
       have h5 : tens (0 : Vec d) 0 = 0 := by ext p; simp
       simpa [lanPow, h5] using h4
     refine (lintegral_coin mp).trans ?_
@@ -314,17 +314,17 @@ theorem observe_window {a₀ l₁ l : ℝ} {T : ℕ} (h : Window a₀ l₁ l d T
     have mi : Measurable (E.indicator (1 : ℝ → ℝ≥0∞)) := measurable_one.indicator hE
     have hF1 : ∀ z, E.indicator (1 : ℝ → ℝ≥0∞) z ≤ 1 := Set.indicator_le_self' fun _ _ => zero_le
     have h5 : (((lanczosCoin d).pointLaw T l v).map (lanczosStat d l K T)) E
-        = ∫⁻ u, lanPow l K T (E.indicator 1) u v ∂(sphereLaw (Vec d)) := by
+        = ∫⁻ u, lanPow l l K T (E.indicator 1) u v ∂(sphereLaw (Vec d)) := by
       rw [← lintegral_indicator_one hE, Algorithm.lintegral_point _ T l v mg mi]
       simp_rw [lanczosStat_out]
-      have mp : Measurable fun u : Vec d => lanPow l K T (E.indicator 1) u v :=
-        Measurable.comp (g := fun p : Vec d × Vec d => lanPow l K T (E.indicator 1) p.1 p.2)
-          (f := fun u : Vec d => (u, v)) (measurable_lanPow l K T _ mi) (by fun_prop)
+      have mp : Measurable fun u : Vec d => lanPow l l K T (E.indicator 1) u v :=
+        Measurable.comp (g := fun p : Vec d × Vec d => lanPow l l K T (E.indicator 1) p.1 p.2)
+          (f := fun u : Vec d => (u, v)) (measurable_lanPow l l K T _ mi) (by fun_prop)
       exact lintegral_coin mp
-    rw [h5, lan_average hd0 l K T hv _ mi, ← lintegral_indicator_one hE, lintegral_mixLaw _ _ mi]
+    rw [h5, lan_average hd0 l l K T hv _ mi, ← lintegral_indicator_one hE, lintegral_mixLaw _ _ mi]
     have h7 : ∀ᵐ u ∂(sphereLaw (Vec d)), ∫⁻ z, mixLR (√(kvar d l K T)) z * E.indicator 1 z
           ∂(gaussianReal 0 1)
-        ≤ ∫⁻ w, lanPow l K T (E.indicator 1) u w ∂(sphereLaw (Vec d))
+        ≤ ∫⁻ w, lanPow l l K T (E.indicator 1) u w ∂(sphereLaw (Vec d))
           + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M) := by
       filter_upwards [sphereLaw_norm (E := Vec d)] with u hu
       have h8 := (h3 u hu _ mi hF1).2 M hM

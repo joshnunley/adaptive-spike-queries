@@ -190,14 +190,14 @@ lemma lanczos_window {a₀ l₁ l : ℝ} {T : ℕ} (h : Window a₀ l₁ l d T) 
       simp only [hout]; rfl
     rw [h5, lintegral_congr_ae h4]; simp
   · have h5 : (lanczosTest d l K T c).power T l v
-        = ∫⁻ u, lanPow l K T F u v ∂(sphereLaw (Vec d)) := by
+        = ∫⁻ u, lanPow l l K T F u v ∂(sphereLaw (Vec d)) := by
       unfold lanPow
       simp only [hout]; rfl
     have h6 : limitPower (√(kvar d l K T)) c ≤ (lanczosTest d l K T c).power T l v
         + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M) := by
-      rw [h5, lan_average hd0 l K T hv F mF]
+      rw [h5, lan_average hd0 l l K T hv F mF]
       have h7 : ∀ᵐ u ∂(sphereLaw (Vec d)), limitPower (√(kvar d l K T)) c
-          ≤ ∫⁻ w, lanPow l K T F u w ∂(sphereLaw (Vec d))
+          ≤ ∫⁻ w, lanPow l l K T F u w ∂(sphereLaw (Vec d))
             + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M) := by
         filter_upwards [sphereLaw_norm (E := Vec d)] with u hu
         have h8 := (h3 u hu F mF hF1).2 M hM

@@ -175,63 +175,64 @@ lemma lintegral_goe_rot (O : Vec d ≃ₗᵢ[ℝ] Vec d) (G : Flat d → ℝ≥0
   rw [goe_rot O] at h
   exact h.symm
 
-lemma measurable_lanSpike (l : ℝ) (K T : ℕ) (F : ℝ → ℝ≥0∞) (hF : Measurable F) :
+lemma measurable_lanSpike (l g : ℝ) (K T : ℕ) (F : ℝ → ℝ≥0∞) (hF : Measurable F) :
     Measurable fun p : (Vec d × Vec d) × Flat d =>
-      F (lanOut l K T p.1.1 (p.2 + l • tens p.1.2 p.1.2)) := by
+      F (lanOut g K T p.1.1 (p.2 + l • tens p.1.2 p.1.2)) := by
   have mt : Measurable fun p : (Vec d × Vec d) × Flat d => tens p.1.2 p.1.2 :=
     Measurable.tens' (by fun_prop) (by fun_prop)
   have mf : Measurable fun p : (Vec d × Vec d) × Flat d => (p.1.1, p.2 + l • tens p.1.2 p.1.2) := by
     fun_prop
   have h1 : Measurable fun p : (Vec d × Vec d) × Flat d =>
-      lanOut l K T p.1.1 (p.2 + l • tens p.1.2 p.1.2) :=
-    Measurable.comp (g := fun p : Vec d × Flat d => lanOut l K T p.1 p.2)
+      lanOut g K T p.1.1 (p.2 + l • tens p.1.2 p.1.2) :=
+    Measurable.comp (g := fun p : Vec d × Flat d => lanOut g K T p.1 p.2)
       (f := fun p : (Vec d × Vec d) × Flat d => (p.1.1, p.2 + l • tens p.1.2 p.1.2))
-      (measurable_lanOut l K T) mf
+      (measurable_lanOut g K T) mf
   exact Measurable.comp (g := F) (f := fun p : (Vec d × Vec d) × Flat d =>
-    lanOut l K T p.1.1 (p.2 + l • tens p.1.2 p.1.2)) hF h1
+    lanOut g K T p.1.1 (p.2 + l • tens p.1.2 p.1.2)) hF h1
 
-/-- The power of a statistic of the output, for a start `u` and a spike `v`. -/
-noncomputable def lanPow (l : ℝ) (K T : ℕ) (F : ℝ → ℝ≥0∞) (u v : Vec d) : ℝ≥0∞ :=
-  ∫⁻ W, F (lanOut l K T u (W + l • tens v v)) ∂(goeFlat d)
+/-- The power of a statistic of the output, for a start `u` and a spike `v` of strength `l`. The statistic is
+tuned to the strength `g`. -/
+noncomputable def lanPow (l g : ℝ) (K T : ℕ) (F : ℝ → ℝ≥0∞) (u v : Vec d) : ℝ≥0∞ :=
+  ∫⁻ W, F (lanOut g K T u (W + l • tens v v)) ∂(goeFlat d)
 
-lemma measurable_lanPow (l : ℝ) (K T : ℕ) (F : ℝ → ℝ≥0∞) (hF : Measurable F) :
-    Measurable fun p : Vec d × Vec d => lanPow l K T F p.1 p.2 :=
-  Measurable.lintegral_prod_right' (measurable_lanSpike l K T F hF)
+lemma measurable_lanPow (l g : ℝ) (K T : ℕ) (F : ℝ → ℝ≥0∞) (hF : Measurable F) :
+    Measurable fun p : Vec d × Vec d => lanPow l g K T F p.1 p.2 :=
+  Measurable.lintegral_prod_right' (measurable_lanSpike l g K T F hF)
 
-lemma lanPow_rot (O : Vec d ≃ₗᵢ[ℝ] Vec d) (l : ℝ) (K T : ℕ) (F : ℝ → ℝ≥0∞) (hF : Measurable F)
-    (u v : Vec d) : lanPow l K T F (O u) (O v) = lanPow l K T F u v := by
-  have h := lintegral_goe_rot O (fun W => F (lanOut l K T (O u) (W + l • tens (O v) (O v))))
+lemma lanPow_rot (O : Vec d ≃ₗᵢ[ℝ] Vec d) (l g : ℝ) (K T : ℕ) (F : ℝ → ℝ≥0∞) (hF : Measurable F)
+    (u v : Vec d) : lanPow l g K T F (O u) (O v) = lanPow l g K T F u v := by
+  have h := lintegral_goe_rot O (fun W => F (lanOut g K T (O u) (W + l • tens (O v) (O v))))
     (Measurable.comp (g := fun p : (Vec d × Vec d) × Flat d =>
-      F (lanOut l K T p.1.1 (p.2 + l • tens p.1.2 p.1.2))) (f := fun W => ((O u, O v), W))
-      (measurable_lanSpike l K T F hF) (by fun_prop))
+      F (lanOut g K T p.1.1 (p.2 + l • tens p.1.2 p.1.2))) (f := fun W => ((O u, O v), W))
+      (measurable_lanSpike l g K T F hF) (by fun_prop))
   rw [lanPow, ← h, lanPow]
   refine lintegral_congr fun W => ?_
   rw [← rot_spike, lanOut_rot]
 
 /-- The law of the output with a uniform start does not depend on the spike. -/
-theorem lan_const (l : ℝ) (K T : ℕ) {v w : Vec d} (hv : ‖v‖ = 1) (hw : ‖w‖ = 1) (F : ℝ → ℝ≥0∞)
+theorem lan_const (l g : ℝ) (K T : ℕ) {v w : Vec d} (hv : ‖v‖ = 1) (hw : ‖w‖ = 1) (F : ℝ → ℝ≥0∞)
     (hF : Measurable F) :
-    ∫⁻ u, lanPow l K T F u v ∂(sphereLaw (Vec d)) = ∫⁻ u, lanPow l K T F u w ∂(sphereLaw (Vec d)) := by
+    ∫⁻ u, lanPow l g K T F u v ∂(sphereLaw (Vec d)) = ∫⁻ u, lanPow l g K T F u w ∂(sphereLaw (Vec d)) := by
   obtain ⟨O, rfl⟩ := exists_rotation (hv.trans hw.symm)
-  rw [← lintegral_sphere_rot O (fun u => lanPow l K T F u (O v))
-    (Measurable.comp (g := fun p : Vec d × Vec d => lanPow l K T F p.1 p.2) (f := fun u => (u, O v))
-      (measurable_lanPow l K T F hF) (by fun_prop))]
-  exact lintegral_congr fun u => (lanPow_rot O l K T F hF u v).symm
+  rw [← lintegral_sphere_rot O (fun u => lanPow l g K T F u (O v))
+    (Measurable.comp (g := fun p : Vec d × Vec d => lanPow l g K T F p.1 p.2) (f := fun u => (u, O v))
+      (measurable_lanPow l g K T F hF) (by fun_prop))]
+  exact lintegral_congr fun u => (lanPow_rot O l g K T F hF u v).symm
 
 /-- With a uniform start, every spike gives the average over uniform spikes. -/
-theorem lan_average (hd : 0 < d) (l : ℝ) (K T : ℕ) {v : Vec d} (hv : ‖v‖ = 1) (F : ℝ → ℝ≥0∞)
+theorem lan_average (hd : 0 < d) (l g : ℝ) (K T : ℕ) {v : Vec d} (hv : ‖v‖ = 1) (F : ℝ → ℝ≥0∞)
     (hF : Measurable F) :
-    ∫⁻ u, lanPow l K T F u v ∂(sphereLaw (Vec d))
-      = ∫⁻ u, ∫⁻ w, lanPow l K T F u w ∂(sphereLaw (Vec d)) ∂(sphereLaw (Vec d)) := by
+    ∫⁻ u, lanPow l g K T F u v ∂(sphereLaw (Vec d))
+      = ∫⁻ u, ∫⁻ w, lanPow l g K T F u w ∂(sphereLaw (Vec d)) ∂(sphereLaw (Vec d)) := by
   have : Nontrivial (Vec d) := nontrivial_of_finrank_pos (R := ℝ) (by
     rw [finrank_euclideanSpace_fin]; exact hd)
-  have mI := measurable_lanPow (d := d) l K T F hF
-  have h1 : ∀ᵐ w ∂(sphereLaw (Vec d)), ∫⁻ u, lanPow l K T F u w ∂(sphereLaw (Vec d))
-      = ∫⁻ u, lanPow l K T F u v ∂(sphereLaw (Vec d)) := by
+  have mI := measurable_lanPow (d := d) l g K T F hF
+  have h1 : ∀ᵐ w ∂(sphereLaw (Vec d)), ∫⁻ u, lanPow l g K T F u w ∂(sphereLaw (Vec d))
+      = ∫⁻ u, lanPow l g K T F u v ∂(sphereLaw (Vec d)) := by
     filter_upwards [sphereLaw_norm (E := Vec d)] with w hw
-    exact lan_const l K T hw hv F hF
+    exact lan_const l g K T hw hv F hF
   have h2 := lintegral_lintegral_swap (μ := sphereLaw (Vec d)) (ν := sphereLaw (Vec d))
-    (f := fun u w => lanPow l K T F u w) mI.aemeasurable
+    (f := fun u w => lanPow l g K T F u w) mI.aemeasurable
   rw [h2, lintegral_congr_ae h1]; simp
 
 end AdaptiveSpike

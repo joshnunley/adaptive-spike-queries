@@ -1,4 +1,4 @@
-FULL 39 modules, 1579 constants, 1320 theorems
+FULL 48 modules, 1890 constants, 1586 theorems
 def AdaptiveSpike.goeFlat : (d : ℕ) → MeasureTheory.Measure (AdaptiveSpike.Flat d) :=
 fun d => MeasureTheory.Measure.map AdaptiveSpike.symm (ProbabilityTheory.stdGaussian (AdaptiveSpike.Flat d))
 def AdaptiveSpike.logLR : {d : ℕ} →
@@ -211,3 +211,129 @@ fun {S} [MeasurableSpace S] μ ν ε =>
                                     AdaptiveSpike.CloseLaws
                                       (MeasureTheory.Measure.map g ((AdaptiveSpike.lanczosCoin d).pointLaw T l v))
                                       (AdaptiveSpike.mixLaw (AdaptiveSpike.signal l d T)) ε
+def AdaptiveSpike.lanczosCoin : (d : ℕ) → AdaptiveSpike.Algorithm d :=
+fun d =>
+  { Ω := AdaptiveSpike.Vec d × ℝ, space := Prod.instMeasurableSpace,
+    ρ := (AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d)).prod (ProbabilityTheory.gaussianReal 0 1), prob := ⋯,
+    query := fun j ω r => AdaptiveSpike.lan ω.1 j r, meas := ⋯ }
+structure AdaptiveSpike.Monitor {d : ℕ} (A : AdaptiveSpike.Algorithm d) : Type
+number of parameters: 2
+fields:
+  AdaptiveSpike.Monitor.alarm : ℕ → Set (A.Ω × (ℕ → AdaptiveSpike.Vec d))
+  AdaptiveSpike.Monitor.meas : ∀ (t : ℕ), MeasurableSet (self.alarm t)
+constructor:
+  AdaptiveSpike.Monitor.mk {d : ℕ} {A : AdaptiveSpike.Algorithm d} (alarm : ℕ → Set (A.Ω × (ℕ → AdaptiveSpike.Vec d)))
+    (meas : ∀ (t : ℕ), MeasurableSet (alarm t)) : AdaptiveSpike.Monitor A
+def AdaptiveSpike.Monitor.falseAlarm : {d : ℕ} → {A : AdaptiveSpike.Algorithm d} → AdaptiveSpike.Monitor A → ENNReal :=
+fun {d} {A} φ => (A.ρ.prod (AdaptiveSpike.goeFlat d)) {p | ∃ t, (p.1, A.replies t p.2 p.1) ∈ φ.alarm t}
+def AdaptiveSpike.Monitor.detect : {d : ℕ} →
+  {A : AdaptiveSpike.Algorithm d} → AdaptiveSpike.Monitor A → ℕ → ℝ → AdaptiveSpike.Vec d → ENNReal :=
+fun {d} {A} φ T l v =>
+  (A.ρ.prod (AdaptiveSpike.goeFlat d))
+    {p | ∃ t ≤ T, (p.1, A.replies t (p.2 + l • AdaptiveSpike.tens v v) p.1) ∈ φ.alarm t}
+def AdaptiveSpike.bar : ℕ → ℝ :=
+fun d => √(2 * Real.log (Real.log ↑d))
+def AdaptiveSpike.dueDate : ℝ → ℝ → ℕ → ℕ :=
+fun s l d => sInf {t | s * AdaptiveSpike.bar d ≤ AdaptiveSpike.signal l d t}
+def AdaptiveSpike.sequentialPower : ℝ → ℝ → ℝ :=
+fun s α => α + (1 - α) * (ProbabilityTheory.gaussianReal 0 1).real {t | 1 < s * t ^ 2}
+def AdaptiveSpike.optimalSequential : ℕ → Set ℝ → (ℝ → ℕ) → ℝ → ENNReal :=
+fun d I τ α => ⨆ A, ⨆ φ, ⨆ (_ : φ.falseAlarm ≤ ENNReal.ofReal α), ⨅ l ∈ I, ⨅ v, ⨅ (_ : ‖v‖ = 1), φ.detect (τ l) l v
+def AdaptiveSpike.optimalSequentialAverage : ℕ → Set ℝ → (ℝ → ℕ) → ℝ → ENNReal :=
+fun d I τ α =>
+  ⨆ A,
+    ⨆ φ,
+      ⨆ (_ : φ.falseAlarm ≤ ENNReal.ofReal α),
+        ⨅ l ∈ I, ∫⁻ (v : AdaptiveSpike.Vec d), φ.detect (τ l) l v ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d)
+@AdaptiveSpike.sequential_upper : ∀ {p q s α ε : ℝ},
+  1 < p →
+    p < q →
+      0 < s →
+        0 ≤ α →
+          α ≤ 1 →
+            0 < ε →
+              ∃ D,
+                ∀ d ≥ D,
+                  ∀ (A : AdaptiveSpike.Algorithm d) (φ : AdaptiveSpike.Monitor A),
+                    φ.falseAlarm ≤ ENNReal.ofReal α →
+                      ∃ l ∈ Set.Icc p q,
+                        ∫⁻ (v : AdaptiveSpike.Vec d),
+                            φ.detect (AdaptiveSpike.dueDate s l d) l v ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d) ≤
+                          ENNReal.ofReal (AdaptiveSpike.sequentialPower s α + ε)
+@AdaptiveSpike.sequential_attained : ∀ {p q α : ℝ},
+  1 < p →
+    p ≤ q →
+      0 < α →
+        α < 1 →
+          ∃ φ,
+            (∀ (d : ℕ), (φ d).falseAlarm ≤ ENNReal.ofReal α) ∧
+              ∀ (s : ℝ),
+                0 < s →
+                  ∀ (ε : ℝ),
+                    0 < ε →
+                      ∃ D,
+                        ∀ d ≥ D,
+                          ∀ l ∈ Set.Icc p q,
+                            ∀ (v : AdaptiveSpike.Vec d),
+                              ‖v‖ = 1 →
+                                ENNReal.ofReal (AdaptiveSpike.sequentialPower s α) ≤
+                                  (φ d).detect (AdaptiveSpike.dueDate s l d) l v + ENNReal.ofReal ε
+@AdaptiveSpike.sequential_power : ∀ {p q s α : ℝ},
+  1 < p →
+    p < q →
+      0 < s →
+        0 < α →
+          α < 1 →
+            Filter.Tendsto
+                (fun d => AdaptiveSpike.optimalSequential d (Set.Icc p q) (fun l => AdaptiveSpike.dueDate s l d) α)
+                Filter.atTop (nhds (ENNReal.ofReal (AdaptiveSpike.sequentialPower s α))) ∧
+              Filter.Tendsto
+                (fun d =>
+                  AdaptiveSpike.optimalSequentialAverage d (Set.Icc p q) (fun l => AdaptiveSpike.dueDate s l d) α)
+                Filter.atTop (nhds (ENNReal.ofReal (AdaptiveSpike.sequentialPower s α)))
+@AdaptiveSpike.sequential_one_test : ∀ {p q α : ℝ},
+  1 < p →
+    p < q →
+      0 < α →
+        α < 1 →
+          ∃ φ,
+            (∀ (d : ℕ), (φ d).falseAlarm ≤ ENNReal.ofReal α) ∧
+              ∀ (s : ℝ),
+                0 < s →
+                  Filter.Tendsto
+                    (fun d => ⨅ l ∈ Set.Icc p q, ⨅ v, ⨅ (_ : ‖v‖ = 1), (φ d).detect (AdaptiveSpike.dueDate s l d) l v)
+                    Filter.atTop (nhds (ENNReal.ofReal (AdaptiveSpike.sequentialPower s α)))
+@AdaptiveSpike.dueDate_expansion : ∀ {p q s : ℝ},
+  1 < p →
+    p ≤ q →
+      0 < s →
+        ∃ C,
+          ∀ᶠ (d : ℕ) in Filter.atTop,
+            ∀ l ∈ Set.Icc p q,
+              |↑(AdaptiveSpike.dueDate s l d) -
+                    (Real.log ↑d / (4 * Real.log l) + Real.log (Real.log (Real.log ↑d)) / (4 * Real.log l))| ≤
+                C
+@AdaptiveSpike.sequential_early : ∀ {p q s α : ℝ},
+  1 < p →
+    p < q →
+      0 < s →
+        0 < α →
+          α < 1 →
+            ∀ {m : ℕ → ℕ},
+              Filter.Tendsto m Filter.atTop Filter.atTop →
+                Filter.Tendsto
+                  (fun d =>
+                    AdaptiveSpike.optimalSequential d (Set.Icc p q) (fun l => AdaptiveSpike.dueDate s l d - m d) α)
+                  Filter.atTop (nhds (ENNReal.ofReal α))
+@AdaptiveSpike.sequential_late : ∀ {p q s α : ℝ},
+  1 < p →
+    p < q →
+      0 < s →
+        0 < α →
+          α < 1 →
+            ∀ {m : ℕ → ℕ},
+              Filter.Tendsto m Filter.atTop Filter.atTop →
+                Filter.Tendsto
+                  (fun d =>
+                    AdaptiveSpike.optimalSequential d (Set.Icc p q) (fun l => AdaptiveSpike.dueDate s l d + m d) α)
+                  Filter.atTop (nhds 1)

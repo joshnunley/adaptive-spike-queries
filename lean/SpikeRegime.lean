@@ -108,6 +108,33 @@ lemma pow_le_signal {l : ℝ} {d : ℕ} (hl1 : 1 < l ^ 2) (hd : 0 < d) (T : ℕ)
     _ ≤ signal l d T * (2 * √(d : ℝ)) := by gcongr
     _ = _ := by ring
 
+/-- Longer horizons with a moderate signal lie in the window. -/
+theorem window_wide {a₀ : ℝ} (l₁ : ℝ) (ha₀ : 1 < a₀) :
+    ∃ D : ℕ, ∀ d ≥ D, 0 < d ∧ ∀ l, 0 < l → a₀ ≤ l ^ 2 → l ≤ l₁ → ∀ T,
+      scale d ^ 80 < (l ^ 2) ^ T → 2 * signal l d T ≤ scale d → Window a₀ l₁ l d T := by
+  obtain ⟨Y, hY1, hY⟩ := horizon_short ha₀
+  obtain ⟨D, hD⟩ := scale_large (Y + 2000 * cst a₀ l₁ ^ 12 + 1)
+  refine ⟨D, fun d hd => ?_⟩
+  have hC12 : 0 ≤ cst a₀ l₁ ^ 12 := Even.pow_nonneg (by decide) _
+  have h1 := hD d hd
+  have hy1 : 1 ≤ scale d := by linarith
+  have hy0 : 0 < scale d := by linarith
+  have hd0 : 0 < d := by
+    have h2 : 0 < scale d ^ 400 := by positivity
+    rw [scale_pow] at h2
+    exact_mod_cast h2
+  refine ⟨hd0, fun l hl0 hl hl₁ T hT hB => ?_⟩
+  have hl1 : 1 < l ^ 2 := by linarith
+  have h2 : (l ^ 2) ^ T ≤ scale d ^ 202 := by
+    have hs := signal_pos (T := T) hl1 hd0
+    calc _ ≤ 2 * signal l d T * scale d ^ 200 := pow_le_signal hl1 hd0 T
+      _ ≤ (scale d * scale d) * scale d ^ 200 := by
+          gcongr
+          · linarith
+          · linarith
+      _ = _ := by ring
+  exact ⟨ha₀, hl0, hl, hl₁, by linarith, hY _ (by linarith) _ hl _ h2, hT, h2⟩
+
 /-- **The regimes of the horizon.** Short horizons are contained in the window of a horizon with a
 small signal, and longer horizons with a bounded signal lie in the window. -/
 theorem regimes {a₀ : ℝ} (l₁ B : ℝ) {ε : ℝ} (ha₀ : 1 < a₀) (hε : 0 < ε) :

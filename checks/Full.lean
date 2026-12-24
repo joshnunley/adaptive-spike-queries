@@ -37,6 +37,15 @@ import SpikeRegime
 import SpikeTesting
 import SpikeSimulate
 import SpikeTheoremOne
+import SpikeCorr
+import SpikeEarly
+import SpikeMonitor
+import SpikeClock
+import SpikeUnknown
+import SpikeMills
+import SpikeScan
+import SpikeNearby
+import SpikeTheoremThree
 import Lean.Util.CollectAxioms
 open Lean
 
@@ -84,3 +93,19 @@ run_cmd do
 #check @AdaptiveSpike.testing_attained
 #check @AdaptiveSpike.testing_power
 #check @AdaptiveSpike.testing_simulation
+#print AdaptiveSpike.lanczosCoin
+#print AdaptiveSpike.Monitor
+#print AdaptiveSpike.Monitor.falseAlarm
+#print AdaptiveSpike.Monitor.detect
+#print AdaptiveSpike.bar
+#print AdaptiveSpike.dueDate
+#print AdaptiveSpike.sequentialPower
+#print AdaptiveSpike.optimalSequential
+#print AdaptiveSpike.optimalSequentialAverage
+#check @AdaptiveSpike.sequential_upper
+#check @AdaptiveSpike.sequential_attained
+#check @AdaptiveSpike.sequential_power
+#check @AdaptiveSpike.sequential_one_test
+#check @AdaptiveSpike.dueDate_expansion
+#check @AdaptiveSpike.sequential_early
+#check @AdaptiveSpike.sequential_late

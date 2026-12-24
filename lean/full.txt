@@ -37,3 +37,12 @@ SpikeRegime
 SpikeTesting
 SpikeSimulate
 SpikeTheoremOne
+SpikeCorr
+SpikeEarly
+SpikeMonitor
+SpikeClock
+SpikeUnknown
+SpikeMills
+SpikeScan
+SpikeNearby
+SpikeTheoremThree

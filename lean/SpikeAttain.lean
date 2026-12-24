@@ -117,15 +117,98 @@ lemma kvar_signal {l D y : ℝ} (hl : 1 < l ^ 2) (hy : 1 ≤ y) (hd : 0 < d) (hs
         _ = _ := by ring
     linarith
 
-/-- **The Lanczos algorithm sees a single observation**, for each fixed start. -/
-theorem kry_compare {a₀ l₁ l : ℝ} {T : ℕ} (h : Window a₀ l₁ l d T) :
-    ∃ K, 0 < K ∧ K < T ∧ √(kvar d l K T) ≤ signal l d T ∧
+/-- The statistic of the Lanczos algorithm, tuned to the strength `l`, as a function of the columns. -/
+noncomputable def colStat (l : ℝ) (K T : ℕ) (u : Vec d) (n : ℕ → Vec d) : ℝ :=
+  kscore d l K T (fun j => ⟪n j, kry u n j⟫) (newY (cutKry u) (fun j => j + 1) n)
+
+lemma measurable_lanU (u : Vec d) (j : ℕ) : Measurable (lan u j) :=
+  Measurable.comp (g := fun p : Vec d × (ℕ → Vec d) => lan p.1 j p.2) (f := fun r => (u, r))
+    (measurable_lan j) (by fun_prop)
+
+lemma measurable_lanStatU (l : ℝ) (K T : ℕ) (u : Vec d) : Measurable (lanStat l K T u) :=
+  Measurable.comp (g := fun p : Vec d × (ℕ → Vec d) => lanStat l K T p.1 p.2)
+    (f := fun r => (u, r)) (measurable_lanStat l K T) (by fun_prop)
+
+lemma colStat_ae {u : Vec d} (hu : ‖u‖ = 1) {T : ℕ} (hT : T < d) (l : ℝ) (K : ℕ) :
+    ∀ᵐ n ∂(draws (stdGaussian (Vec d))), lanStat l K T u (fresh (lan u) T n) = colStat l K T u n := by
+  filter_upwards [kry_generic u hT] with n hn
+  exact lanStat_fresh hu n hT l hn
+
+section Column
+
+variable (u : Vec d) {l : ℝ} {K T : ℕ} (hdT : 2 * T ≤ d) (hK0 : 0 < K) (hKT : K < T) (h0 : 0 < l)
+  (hl : 1 < l ^ 2)
+include hdT hK0 hKT h0 hl
+
+lemma padded_col (n : ℕ → Vec d) (s : ℝ) :
+    padded (incA (fun j n => kry u n j) (fun j n => kframe u T n j) (cutKry u) (fun j => j + 1) l
+      (kdir u T l K)) (incV (fun j n => kry u n j) (fun j n => kframe u T n j) l (kdir u T l K)) K T
+      (√(kvar d l K T)) (n, s) = colStat l K T u n := by
+  have hd : 0 < d := by omega
+  rw [padded, Real.sq_sqrt (kvar_pos hd h0 hKT).le, total_incV hdT hKT l n, sub_self,
+    Real.sqrt_zero, zero_mul, add_zero, total_incA hdT hKT l n]
+  rfl
+
+lemma measurable_colStat : Measurable (colStat (d := d) l K T u) := by
+  have h := measurable_padded (incr_kry u hdT hK0 hKT hl)
+  have h1 := h.comp (measurable_id.prodMk (measurable_const (a := (0 : ℝ))))
+  exact (funext fun n => padded_col u hdT hK0 hKT h0 hl n 0) ▸ h1
+
+/-- The statistic is exactly standard normal. -/
+theorem colStat_law {G : ℝ → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ n, G (colStat l K T u n) ∂(draws (stdGaussian (Vec d))) = ∫⁻ z, G z ∂(gaussianReal 0 1) := by
+  have hb : 0 < √(kvar d l K T) := Real.sqrt_pos.2 (kvar_pos (by omega) h0 hKT)
+  rw [← padded_law (incr_kry u hdT hK0 hKT hl) hb G hG]
+  refine lintegral_congr fun n => ?_
+  simp_rw [padded_col u hdT hK0 hKT h0 hl]; simp
+
+/-- Under the null hypothesis the statistic of the Lanczos algorithm is exactly standard normal. -/
+theorem null_law (hu : ‖u‖ = 1) {F : ℝ → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ W, F (lanOut l K T u W) ∂(goeFlat d) = ∫⁻ z, F z ∂(gaussianReal 0 1) := by
+  unfold lanOut
+  rw [null_fresh (by omega) (measurable_lanU u) (by omega : T ≤ d) (fun r => F (lanStat l K T u r))
+    (hF.comp (measurable_lanStatU l K T u)), ← colStat_law u hdT hK0 hKT h0 hl hF]
+  refine lintegral_congr_ae ?_
+  filter_upwards [colStat_ae hu (by omega : T < d) l K] with n hn
+  rw [hn]
+
+end Column
+
+lemma axis_kry {u : Vec d} (hu : ‖u‖ = 1) {T : ℕ} (hT : T < d) (l : ℝ) :
+    ∀ᵐ n ∂(draws (stdGaussian (Vec d))),
+      avgLR (axis (lan u)) l T n = avgLR (fun j n => kry u n j) l T n := by
+  filter_upwards [kry_generic u hT] with n hn
+  obtain ⟨-, -, h3⟩ := lan_fresh hu n hT hn le_rfl
+  have h4 : ∀ i ≤ T, axis (lan u) i n = kry u n i := fun i hi => by
+    rw [← dir_simR _ n hi]; exact h3 i hi
+  refine lintegral_congr fun v => ?_
+  congr 2
+  have h5 : ∀ j < T, resid (fun j => axis (lan u) j n) (j + 1) = resid (kry u n) (j + 1) :=
+    fun j hj => resid_congr fun i hi => h4 i (by omega)
+  rw [logLR, logLR]
+  congr 1
+  · congr 1
+    · congr 1
+      refine Finset.sum_congr rfl fun j hj => ?_
+      have hj := Finset.mem_range.1 hj
+      rw [h4 j hj.le, h5 j hj]
+    · congr 1
+      refine Finset.sum_congr rfl fun j hj => ?_
+      rw [h4 j (Finset.mem_range.1 hj).le]
+  · congr 2
+    refine Finset.sum_congr rfl fun j hj => ?_
+    rw [h4 j (Finset.mem_range.1 hj).le]
+
+/-- **The Lanczos products and a single observation**, for each fixed start and any function of the
+replies. -/
+theorem kry_any {a₀ l₁ l : ℝ} {T : ℕ} (h : Window a₀ l₁ l d T) :
+    ∃ K, 0 < K ∧ K < T ∧ (l ^ 2) ^ K ≤ scale d ^ 80 ∧ √(kvar d l K T) ≤ signal l d T ∧
       signal l d T ≤ √(kvar d l K T) + cst a₀ l₁ / scale d ∧
-      ∀ u : Vec d, ‖u‖ = 1 → ∀ F : ℝ → ℝ≥0∞, Measurable F → (∀ z, F z ≤ 1) →
-        ∫⁻ W, F (lanOut l K T u W) ∂(goeFlat d) = ∫⁻ z, F z ∂(gaussianReal 0 1) ∧
+      ∀ u : Vec d, ‖u‖ = 1 → ∀ Φ : (ℕ → Vec d) → ℝ≥0∞, Measurable Φ → (∀ r, Φ r ≤ 1) →
         ∀ M : ℝ, 0 ≤ M →
-          ∫⁻ z, F z * mixLR (√(kvar d l K T)) z ∂(gaussianReal 0 1)
-            ≤ ∫⁻ v, lanPow l K T F u v ∂(sphereLaw (Vec d))
+          ∫⁻ n, Φ (fresh (lan u) T n) * mixLR (√(kvar d l K T)) (colStat l K T u n)
+              ∂(draws (stdGaussian (Vec d)))
+            ≤ ∫⁻ v, ∫⁻ W, Φ (run (lan u) (W + l • tens v v) T) ∂(goeFlat d) ∂(sphereLaw (Vec d))
               + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M) := by
   obtain ⟨K, hK0, hKT, hK3, hK1, -, hP⟩ := params_exist h.a1 rfl h.big h.l0 h.la h.ll h.Ty h.T1.le h.T2
   obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := cst_facts h.a1 h.l0 h.la h.ll
@@ -145,102 +228,69 @@ theorem kry_compare {a₀ l₁ l : ℝ} {T : ℕ} (h : Window a₀ l₁ l d T) :
     rw [cst, mul_comm]
     gcongr
   have hb : 0 < √(kvar d l K T) := Real.sqrt_pos.2 (kvar_pos hd0 h.l0 hKT')
-  refine ⟨K, hK0, hKT', v1, v2.trans (by gcongr), fun u hu F hF hF1 => ?_⟩
+  refine ⟨K, hK0, hKT', hK1, v1, v2.trans (by gcongr), fun u hu Φ mΦ hΦ M hM => ?_⟩
   have hTd : T < d := by omega
   have hflow := flow_kry u hdT (by omega : 0 < T)
   have haim := aim_kry u hdT hK0 hKT' l
   have hinc := incr_kry u hdT hK0 hKT' hl1
-  have mq : ∀ j, Measurable (lan u j) := fun j =>
-    Measurable.comp (g := fun p : Vec d × (ℕ → Vec d) => lan p.1 j p.2) (f := fun r => (u, r))
-      (measurable_lan j) (by fun_prop)
-  have mS : Measurable fun r => F (lanStat l K T u r) :=
-    hF.comp (Measurable.comp (g := fun p : Vec d × (ℕ → Vec d) => lanStat l K T p.1 p.2)
-      (f := fun r => (u, r)) (measurable_lanStat l K T) (by fun_prop))
-  have hgen := kry_generic u hTd
-  set A := incA (fun j n => kry u n j) (fun j n => kframe u T n j) (cutKry u) (fun j => j + 1) l
-    (kdir u T l K) with hA
-  set V := incV (fun j n => kry u n j) (fun j n => kframe u T n j) l (kdir u T l K) with hV
-  -- the observation does not use the additional normal variable
-  have hpad : ∀ n s, padded A V K T (√(kvar d l K T)) (n, s) = total A K T n / √(kvar d l K T) := by
-    intro n s
-    rw [padded, Real.sq_sqrt (kvar_pos hd0 h.l0 hKT').le, total_incV hdT hKT' l n, sub_self,
-      Real.sqrt_zero, zero_mul, add_zero]
-  have hstat : ∀ᵐ n ∂(draws (stdGaussian (Vec d))),
-      lanStat l K T u (fresh (lan u) T n) = total A K T n / √(kvar d l K T) := by
-    filter_upwards [hgen] with n hn
-    rw [lanStat_fresh hu n hTd l hn, kscore, total_incA hdT hKT' l n]
-  have haxis : ∀ᵐ n ∂(draws (stdGaussian (Vec d))),
-      avgLR (axis (lan u)) l T n = avgLR (fun j n => kry u n j) l T n := by
-    filter_upwards [hgen] with n hn
-    obtain ⟨-, -, h3⟩ := lan_fresh hu n hTd hn le_rfl
-    have h4 : ∀ i ≤ T, axis (lan u) i n = kry u n i := fun i hi => by
-      rw [← dir_simR _ n hi]; exact h3 i hi
-    refine lintegral_congr fun v => ?_
-    congr 2
-    have h5 : ∀ j < T, resid (fun j => axis (lan u) j n) (j + 1) = resid (kry u n) (j + 1) :=
-      fun j hj => resid_congr fun i hi => h4 i (by omega)
-    rw [logLR, logLR]
-    congr 1
-    · congr 1
-      · congr 1
-        refine Finset.sum_congr rfl fun j hj => ?_
-        have hj := Finset.mem_range.1 hj
-        rw [h4 j hj.le, h5 j hj]
-      · congr 1
-        refine Finset.sum_congr rfl fun j hj => ?_
-        rw [h4 j (Finset.mem_range.1 hj).le]
-    · congr 2
-      refine Finset.sum_congr rfl fun j hj => ?_
-      rw [h4 j (Finset.mem_range.1 hj).le]
-  have hlaw : ∀ G : ℝ → ℝ≥0∞, Measurable G →
-      ∫⁻ n, G (total A K T n / √(kvar d l K T)) ∂(draws (stdGaussian (Vec d)))
-        = ∫⁻ z, G z ∂(gaussianReal 0 1) := by
-    intro G hG
-    rw [← padded_law hinc hb G hG]
+  have mq := measurable_lanU u
+  have haxis := axis_kry hu hTd l
+  obtain ⟨hp, he⟩ := hP 1 (√(kvar d l K T)) M le_rfl (by
+    have h1 : 1 ≤ scale d ^ 42 := one_le_pow₀ hy1
+    nlinarith) hb hM
+  have hmass : ∫⁻ n, avgLR (fun j n => kry u n j) l T n ∂(draws (stdGaussian (Vec d))) = 1 := by
+    rw [← avg_mass hd0 (lan u) mq hTd.le l]
+    exact (lintegral_congr_ae haxis).symm
+  have key := hflow.single_lower haim hp (coupled_scale hflow (by linarith [h.y1]) h.Ty) hinc hmass
+    (φ := fun n => Φ (fresh (lan u) T n)) (mΦ.comp (measurable_fresh mq T)) fun n => hΦ _
+  have h1 : ∫⁻ n, ∫⁻ s, Φ (fresh (lan u) T n) * mixLR (√(kvar d l K T))
+        (obs (fun j n => kry u n j) (fun j n => kframe u T n j) (cutKry u) (fun j => j + 1) l
+          (kdir u T l K) K T (√(kvar d l K T)) (n, s)) ∂(gaussianReal 0 1)
+        ∂(draws (stdGaussian (Vec d)))
+      = ∫⁻ n, Φ (fresh (lan u) T n) * mixLR (√(kvar d l K T)) (colStat l K T u n)
+        ∂(draws (stdGaussian (Vec d))) := by
     refine lintegral_congr fun n => ?_
-    simp_rw [hpad]; simp
-  have mA : Measurable (total A K T) := measurable_total hinc.Am K T
-  constructor
-  · unfold lanOut
-    rw [null_fresh hd0 mq hTd.le (fun r => F (lanStat l K T u r)) mS, ← hlaw F hF]
+    have : ∀ s, obs (fun j n => kry u n j) (fun j n => kframe u T n j) (cutKry u) (fun j => j + 1) l
+          (kdir u T l K) K T (√(kvar d l K T)) (n, s) = colStat l K T u n :=
+      padded_col u hdT hK0 hKT' h.l0 hl1 n
+    simp_rw [this]; simp
+  rw [h1] at key
+  have h2 : ∫⁻ v, ∫⁻ W, Φ (run (lan u) (W + l • tens v v) T) ∂(goeFlat d) ∂(sphereLaw (Vec d))
+      = ∫⁻ n, Φ (fresh (lan u) T n) * avgLR (fun j n => kry u n j) l T n
+          ∂(draws (stdGaussian (Vec d))) := by
+    rw [spiked_fresh hd0 mq hTd.le l Φ mΦ]
     refine lintegral_congr_ae ?_
-    filter_upwards [hstat] with n hn
-    rw [hn]
-  · intro M hM
-    obtain ⟨hp, he⟩ := hP 1 (√(kvar d l K T)) M le_rfl (by
-      have h1 : 1 ≤ scale d ^ 42 := one_le_pow₀ hy1
-      nlinarith) hb hM
-    have hmass : ∫⁻ n, avgLR (fun j n => kry u n j) l T n ∂(draws (stdGaussian (Vec d))) = 1 := by
-      rw [← avg_mass hd0 (lan u) mq hTd.le l]
-      exact (lintegral_congr_ae haxis).symm
-    have key := hflow.single_lower haim hp (coupled_scale hflow (by linarith [h.y1]) h.Ty) hinc hmass
-      (φ := fun n => F (total A K T n / √(kvar d l K T))) (hF.comp (mA.div_const _)) fun n => hF1 _
-    have mm := measurable_mixLR (√(kvar d l K T))
-    have h1 : ∫⁻ n, ∫⁻ s, F (total A K T n / √(kvar d l K T)) * mixLR (√(kvar d l K T))
-          (obs (fun j n => kry u n j) (fun j n => kframe u T n j) (cutKry u) (fun j => j + 1) l
-            (kdir u T l K) K T (√(kvar d l K T)) (n, s)) ∂(gaussianReal 0 1)
-          ∂(draws (stdGaussian (Vec d)))
-        = ∫⁻ z, F z * mixLR (√(kvar d l K T)) z ∂(gaussianReal 0 1) := by
-      rw [← hlaw (fun z => F z * mixLR (√(kvar d l K T)) z) (hF.mul mm)]
-      refine lintegral_congr fun n => ?_
-      have : ∀ s, obs (fun j n => kry u n j) (fun j n => kframe u T n j) (cutKry u) (fun j => j + 1) l
-            (kdir u T l K) K T (√(kvar d l K T)) (n, s) = total A K T n / √(kvar d l K T) := hpad n
-      simp_rw [this]; simp
-    rw [h1] at key
-    have h2 : ∫⁻ v, lanPow l K T F u v ∂(sphereLaw (Vec d))
-        = ∫⁻ n, F (total A K T n / √(kvar d l K T)) * avgLR (fun j n => kry u n j) l T n
-            ∂(draws (stdGaussian (Vec d))) := by
-      unfold lanPow lanOut
-      rw [spiked_fresh hd0 mq hTd.le l (fun r => F (lanStat l K T u r)) mS]
-      refine lintegral_congr_ae ?_
-      filter_upwards [hstat, haxis] with n hn hn'
-      rw [hn, hn']
-    rw [h2]
-    refine key.trans ?_
-    gcongr
-    refine he.trans ?_
-    rw [rate]
-    have h3 := h.y1
-    gcongr
+    filter_upwards [haxis] with n hn'
+    rw [hn']
+  rw [h2]
+  refine key.trans ?_
+  gcongr
+  refine he.trans ?_
+  rw [rate]
+  have h3 := h.y1
+  gcongr
+
+/-- **The Lanczos algorithm sees a single observation**, for each fixed start. -/
+theorem kry_compare {a₀ l₁ l : ℝ} {T : ℕ} (h : Window a₀ l₁ l d T) :
+    ∃ K, 0 < K ∧ K < T ∧ √(kvar d l K T) ≤ signal l d T ∧
+      signal l d T ≤ √(kvar d l K T) + cst a₀ l₁ / scale d ∧
+      ∀ u : Vec d, ‖u‖ = 1 → ∀ F : ℝ → ℝ≥0∞, Measurable F → (∀ z, F z ≤ 1) →
+        ∫⁻ W, F (lanOut l K T u W) ∂(goeFlat d) = ∫⁻ z, F z ∂(gaussianReal 0 1) ∧
+        ∀ M : ℝ, 0 ≤ M →
+          ∫⁻ z, F z * mixLR (√(kvar d l K T)) z ∂(gaussianReal 0 1)
+            ≤ ∫⁻ v, lanPow l l K T F u v ∂(sphereLaw (Vec d))
+              + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M) := by
+  obtain ⟨K, hK0, hKT, -, h1, h2, h3⟩ := kry_any h
+  have hdT := h.dT
+  refine ⟨K, hK0, hKT, h1, h2, fun u hu F hF hF1 =>
+    ⟨null_law u hdT hK0 hKT h.l0 h.l1 hu hF, fun M hM => ?_⟩⟩
+  have h4 := h3 u hu (fun r => F (lanStat l K T u r)) (hF.comp (measurable_lanStatU l K T u))
+    (fun r => hF1 _) M hM
+  rw [← colStat_law u hdT hK0 hKT h.l0 h.l1 (G := fun z => F z * mixLR (√(kvar d l K T)) z)
+    (hF.mul (measurable_mixLR (√(kvar d l K T))))]
+  unfold lanPow lanOut
+  refine le_trans (le_of_eq (lintegral_congr_ae ?_)) h4
+  filter_upwards [colStat_ae hu (by omega : T < d) l K] with n hn
+  rw [hn]
 
 end AdaptiveSpike

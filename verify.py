@@ -1,5 +1,6 @@
 """Verify the pinned source tree and rebuild the analytical proof fragments."""
 import argparse
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import hashlib
 import json
 import os
@@ -173,6 +174,26 @@ def lean(path, env, obj=None):
     return p.stdout
 
 
+def build_full(env, obj):
+    """Build the modules of full.txt, each one after the modules that it imports."""
+    names = read(SRC/"full.txt").split()
+    todo = {n: set(re.findall(r"^import (Spike\w+)$",read(SRC/(n+".lean")),re.M)) for n in names}
+    require(all(m in names for ms in todo.values() for m in ms),"imports of the complete proofs")
+    running = {}
+    with ThreadPoolExecutor(max_workers=min(8,os.cpu_count() or 1)) as pool:
+        while todo or running:
+            for n in [n for n in todo if not todo[n]]:
+                del todo[n]
+                running[pool.submit(lean,SRC/(n+".lean"),env,obj/(n+".olean"))] = n
+            require(running,"circular imports")
+            for job in wait(running,return_when=FIRST_COMPLETED).done:
+                n = running.pop(job)
+                require(not job.result(),"output of "+n)
+                print("Checked",n,flush=True)
+                for ms in todo.values():
+                    ms.discard(n)
+
+
 def self_test(env, scratch, targets, direct, inspection):
     def rejects(label, fun, expected):
         try:
@@ -252,9 +273,7 @@ def run(args):
         audit(targets,log,new)
         require(log==direct and new==inspection, "fresh proof reports differ")
         require(lean(CHECKS/"Statements.lean",env).split()==types.split(), "statement display differs")
-        for name in read(SRC/"full.txt").splitlines():
-            print("Checking",name,flush=True)
-            require(not lean(SRC/(name+".lean"),env,obj/(name+".olean")),"output of "+name)
+        build_full(env,obj)
         report = lean(CHECKS/"Full.lean",env)
         if args.show:
             print(report)
