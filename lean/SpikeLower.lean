@@ -45,14 +45,16 @@ lemma root_exists {a : ℝ} (ha : 1 < a) : ∃ ρ : ℝ, 1 < ρ ∧ ρ ^ 2000 = 
   norm_num
 
 /-- The numbers of the good event at horizons near the critical one. -/
-lemma fwin_exists {l : ℝ} (hl : 1 < l) : ∃ ρ : ℝ, 1 < ρ ∧ ∃ Y : ℝ, 10 ≤ Y ∧ ∀ d : ℕ, Y ≤ scale d → ∀ T : ℕ,
+lemma fwin_exists {l : ℝ} (hl : 1 < l) : ∃ ρ : ℝ, 1 < ρ ∧ ρ < l ∧ ∃ Y : ℝ, 10 ≤ Y ∧ ∀ d : ℕ, Y ≤ scale d → ∀ T : ℕ,
     (l ^ 2) ^ T ≤ scale d * d → (d : ℝ) ≤ scale d * (l ^ 2) ^ T → FWin l ρ (scale d) d T := by
   have hl2 : 1 < l ^ 2 := by nlinarith
   have hl0 : 0 < l := by linarith
   have hl1 : 0 < l - 1 := by linarith
   obtain ⟨ρ, h1, h2⟩ := root_exists hl2
   obtain ⟨Y, hY1, hY⟩ := horizon_short_long hl2
-  refine ⟨ρ, h1, Y + 10 + l + l ^ 2 + 1 / (l - 1), ?_, fun d hd T up low => ?_⟩
+  refine ⟨ρ, h1, ?_, Y + 10 + l + l ^ 2 + 1 / (l - 1), ?_, fun d hd T up low => ?_⟩
+  · refine lt_of_pow_lt_pow_left₀ 2000 hl0.le ?_
+    rw [h2]; exact pow_lt_pow_right₀ hl (by norm_num)
   · have : 0 < 1 / (l - 1) := by positivity
     have : 0 < l ^ 2 := by positivity
     linarith
@@ -77,14 +79,14 @@ lemma fwin_exists {l : ℝ} (hl : 1 < l) : ∃ ρ : ℝ, 1 < ρ ∧ ∃ Y : ℝ,
       _ ≤ y ^ 1000 := pow_le_pow_right₀ hy1 (by norm_num)
 
 /-- The bound at a horizon near the critical one. -/
-lemma FWin.reach {l ρ y : ℝ} {T : ℕ} (h : FWin l ρ y d T) (hd : 0 < d) {v : Vec d} (hv : ‖v‖ = 1) {T' : ℕ}
-    (hT : T ≤ T') {β : ℝ} (hβ0 : 0 ≤ β) (hβ : goeFlat d {W | ¬ Bounded ρ W} ≤ ENNReal.ofReal β)
+lemma FWin.reach {l ρ y : ℝ} {T : ℕ} (h : FWin l ρ y d T) (hd : 0 < d) {v : Vec d} (hv : ‖v‖ = 1)
+    {β : ℝ} (hβ0 : 0 ≤ β) (hβ : goeFlat d {W | ¬ Bounded ρ W} ≤ ENNReal.ofReal β)
     {η κ ε : ℝ} (hη : 0 < η) (hηR : η < top l) (hκ : 0 < κ) (hκy : κ * (1 + 1 / y) ≤ 1 - 1 / y)
     (hη' : η + 1 / y < wval (top l) (lev (top l) η / κ))
     (hs : ∀ s : ℝ, 0 ≤ s → gaussianReal 0 1 {g | κ * s < |g|}
       ≤ gaussianReal 0 1 {g | s < |g|} + ENNReal.ofReal ε) :
     capProb (top l) ((l ^ 2) ^ T / d) η
-      ≤ (chebEst hd l T).exceed T' l v η + ENNReal.ofReal (2 * β + 1000 / y) + ENNReal.ofReal ε := by
+      ≤ coreExceed l T v η + ENNReal.ofReal (2 * β + 1000 / y) + ENNReal.ofReal ε := by
   have hl0 : 0 < l := by linarith [h.l1]
   have hdr : (0 : ℝ) < d := by exact_mod_cast hd
   have hB : 0 < (l ^ 2) ^ T / d := by positivity
@@ -95,24 +97,20 @@ lemma FWin.reach {l ρ y : ℝ} {T : ℕ} (h : FWin l ρ y d T) (hd : 0 < d) {v 
   have h1 : r = κ * (r / κ) := by field_simp
   rw [h1]
   refine (hs (r / κ) (by positivity)).trans (add_le_add ?_ le_rfl)
-  refine h.attain hd hv hT hβ0 hβ (by positivity) hη hηR hκ hκy ?_ hη'
+  refine h.attain hd hv hβ0 hβ (by positivity) hη hηR hκ hκy ?_ hη'
   rw [div_pow, hr, Real.sq_sqrt (by positivity)]
   field_simp
 
-/-- **Theorem 2, the bound for the tail is attained.** One linear estimate, the normalized sum of
-`l ^ j` times the Chebyshev iterates `j ≤ min T (cut l d)` of the matrix from a uniform start, exceeds
-every level `η` below the highest overlap with at least the probability that `W_T` exceeds `η`, minus `ε`.
-This holds for every fixed spike and uniformly over all horizons. -/
-theorem exceed_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hηR : η < top l) (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
-      capProb (top l) ((l ^ 2) ^ T / d) η
-        ≤ (chebEst hd l (min T (cut l d))).exceed T l v η + ENNReal.ofReal ε := by
+/-- The linear estimate exceeds every level with almost the largest probability. -/
+theorem core_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hηR : η < top l) (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, 0 < d → ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      capProb (top l) ((l ^ 2) ^ T / d) η ≤ coreExceed l (min T (cut l d)) v η + ENNReal.ofReal ε := by
   have hl2 : 1 < l ^ 2 := by nlinarith
   have hl0 : 0 < l := by linarith
   have hR : 0 < top l := by linarith
   have hε8 : 0 < ε / 8 := by positivity
   have hL := lev_pos hη hηR
-  obtain ⟨ρ, hρ, Y, hY10, hY⟩ := fwin_exists hl
+  obtain ⟨ρ, hρ, -, Y, hY10, hY⟩ := fwin_exists hl
   obtain ⟨κ, hκ, hκ1, hκs⟩ := shell_factor hε8
   have hκ0 : 0 < κ := by linarith
   obtain ⟨H, hH1, hH⟩ := capProb_large hη hηR hε8
@@ -180,7 +178,7 @@ theorem exceed_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hηR : η < to
     rw [div_le_iff₀ hδ0] at h1
     have h2 : 1 / y < δ := by rw [div_lt_iff₀ hy0]; linarith
     linarith
-  have key := hw.reach hd0 hv (min_le_left T (cut l d)) hε8.le hβ hη hηR hκ0 hκy hη' hκs
+  have key := hw.reach hd0 hv hε8.le hβ hη hηR hκ0 hκy hη' hκs
   have h1000 : 1000 / y ≤ ε / 8 := by
     have h1 : 8000 / ε ≤ y := by linarith
     rw [div_le_iff₀ hε] at h1
@@ -195,9 +193,21 @@ theorem exceed_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hηR : η < to
     · rw [hT₁, h]
       exact prob_le_one.trans (hH _ (by rw [ge_iff_le, le_div_iff₀ hdr]; exact hHy))
   refine h4.trans ((add_le_add key le_rfl).trans ?_)
-  rw [add_assoc ((chebEst hd0 l T₁).exceed T l v η), add_assoc ((chebEst hd0 l T₁).exceed T l v η)]
+  rw [add_assoc (coreExceed l T₁ v η), add_assoc (coreExceed l T₁ v η)]
   refine add_le_add le_rfl ((add_le_add h3 le_rfl).trans ?_)
   rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
   exact ENNReal.ofReal_le_ofReal (by linarith)
+
+/-- **Theorem 2, the bound for the tail is attained.** One linear estimate, the normalized sum of
+`l ^ j` times the Chebyshev iterates `j ≤ min T (cut l d)` of the matrix from a uniform start, exceeds
+every level `η` below the highest overlap with at least the probability that `W_T` exceeds `η`, minus `ε`.
+This holds for every fixed spike and uniformly over all horizons. -/
+theorem exceed_lower {l η ε : ℝ} (hl : 1 < l) (hη : 0 < η) (hηR : η < top l) (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, ∀ hd : 0 < d, ∀ T, ∀ v : Vec d, ‖v‖ = 1 →
+      capProb (top l) ((l ^ 2) ^ T / d) η
+        ≤ (chebEst hd l (min T (cut l d))).exceed T l v η + ENNReal.ofReal ε := by
+  obtain ⟨D, h⟩ := core_lower hl hη hηR hε
+  exact ⟨D, fun d hd hd0 T v hv => (h d hd hd0 T v hv).trans
+    (add_le_add (coreExceed_le hd0 l (min_le_left _ _) v hη) le_rfl)⟩
 
 end AdaptiveSpike

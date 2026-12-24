@@ -61,7 +61,7 @@ lemma tail_mills {u η : ℝ} (hu : 0 ≤ u) (hη : 0 ≤ η) :
 
 /-- The lower tail after a shift. -/
 lemma tilt_low (θ c : ℝ) :
-    ∫⁻ x, {x : ℝ | x ≤ c}.indicator 1 x * tilt θ x ∂(gaussianReal 0 1) = tailProb (θ - c) := by
+    ∫⁻ x, {x : ℝ | x ≤ c}.indicator 1 x * tiltLR θ x ∂(gaussianReal 0 1) = tailProb (θ - c) := by
   have mS : MeasurableSet {x : ℝ | x ≤ c} := measurableSet_le measurable_id measurable_const
   have mi : Measurable ({x : ℝ | x ≤ c}.indicator (1 : ℝ → ℝ≥0∞)) := measurable_one.indicator mS
   have h := gauss_shift θ _ mi
@@ -89,20 +89,20 @@ include mo mo' hl
 
 /-- A test based on `o'` detects a shift of `o` if the two are close under the null law. -/
 lemma mistuned_fixed {θ u z₀ : ℝ} (hθ : 0 ≤ θ) :
-    1 ≤ ∫⁻ x, {x | u < o' x}.indicator 1 x * tilt θ (o x) ∂ν + tailProb (θ - u - 1)
+    1 ≤ ∫⁻ x, {x | u < o' x}.indicator 1 x * tiltLR θ (o x) ∂ν + tailProb (θ - u - 1)
       + ENNReal.ofReal (Real.exp ((θ + z₀) ^ 2 / 2)) * ν {x | 1 < o x - o' x} + tailProb z₀ := by
-  have mt : Measurable fun x => tilt θ (o x) := by unfold tilt; fun_prop
+  have mt : Measurable fun x => tiltLR θ (o x) := by unfold tiltLR; fun_prop
   have m1 : MeasurableSet {x | u < o' x} := measurableSet_lt measurable_const mo'
   have m2 : MeasurableSet {x | 1 < o x - o' x} := measurableSet_lt measurable_const (by fun_prop)
   have m3 : MeasurableSet {z : ℝ | z ≤ u + 1} := measurableSet_le measurable_id measurable_const
   have i1 : Measurable ({x | u < o' x}.indicator (1 : X → ℝ≥0∞)) := measurable_one.indicator m1
   have i2 : Measurable ({x | 1 < o x - o' x}.indicator (1 : X → ℝ≥0∞)) := measurable_one.indicator m2
   have i3 : Measurable ({z : ℝ | z ≤ u + 1}.indicator (1 : ℝ → ℝ≥0∞)) := measurable_one.indicator m3
-  have h1 : ∫⁻ x, tilt θ (o x) ∂ν = 1 := by
-    rw [hl (fun z => tilt θ z) (by unfold tilt; fun_prop), lintegral_tilt]
-  have h2 : ∀ x, tilt θ (o x) ≤ {x | u < o' x}.indicator 1 x * tilt θ (o x)
-      + {z : ℝ | z ≤ u + 1}.indicator 1 (o x) * tilt θ (o x)
-      + {x | 1 < o x - o' x}.indicator 1 x * tilt θ (o x) := by
+  have h1 : ∫⁻ x, tiltLR θ (o x) ∂ν = 1 := by
+    rw [hl (fun z => tiltLR θ z) (by unfold tiltLR; fun_prop), lintegral_tilt]
+  have h2 : ∀ x, tiltLR θ (o x) ≤ {x | u < o' x}.indicator 1 x * tiltLR θ (o x)
+      + {z : ℝ | z ≤ u + 1}.indicator 1 (o x) * tiltLR θ (o x)
+      + {x | 1 < o x - o' x}.indicator 1 x * tiltLR θ (o x) := by
     intro x
     rw [← add_mul, ← add_mul]
     refine le_mul_of_one_le_left' ?_
@@ -116,13 +116,13 @@ lemma mistuned_fixed {θ u z₀ : ℝ} (hθ : 0 ≤ θ) :
         rw [Set.indicator_of_mem (s := {x | 1 < o x - o' x}) a3, Pi.one_apply]
         exact le_add_self
   have h3 := lintegral_mono (μ := ν) h2
-  have n1 : Measurable fun x => {x | u < o' x}.indicator (1 : X → ℝ≥0∞) x * tilt θ (o x) := i1.mul mt
-  have n3 : Measurable fun x => {z : ℝ | z ≤ u + 1}.indicator (1 : ℝ → ℝ≥0∞) (o x) * tilt θ (o x) :=
+  have n1 : Measurable fun x => {x | u < o' x}.indicator (1 : X → ℝ≥0∞) x * tiltLR θ (o x) := i1.mul mt
+  have n3 : Measurable fun x => {z : ℝ | z ≤ u + 1}.indicator (1 : ℝ → ℝ≥0∞) (o x) * tiltLR θ (o x) :=
     (i3.comp mo).mul mt
-  have n4 : Measurable fun x => {x | 1 < o x - o' x}.indicator (1 : X → ℝ≥0∞) x * tilt θ (o x) :=
+  have n4 : Measurable fun x => {x | 1 < o x - o' x}.indicator (1 : X → ℝ≥0∞) x * tiltLR θ (o x) :=
     i2.mul mt
   rw [h1, lintegral_add_right _ n4, lintegral_add_right _ n3,
-    hl (fun z => {z : ℝ | z ≤ u + 1}.indicator 1 z * tilt θ z) (by unfold tilt; fun_prop),
+    hl (fun z => {z : ℝ | z ≤ u + 1}.indicator 1 z * tiltLR θ z) (by unfold tiltLR; fun_prop),
     tilt_low] at h3
   have h4 := tilt_cap (ν := ν) (o := o) hl hθ (z := θ + z₀) (φ := {x | 1 < o x - o' x}.indicator 1) i2
     (Set.indicator_le_self' fun _ _ => zero_le)
@@ -142,7 +142,7 @@ lemma mistuned {b u z₀ lo hi : ℝ} (hb : 0 ≤ b) (hz : 0 ≤ z₀) {H : Set 
   rw [mix_swap ν mo i1 b]
   set E := tailProb (lo - u - 1) + ENNReal.ofReal (Real.exp ((hi + z₀) ^ 2 / 2))
         * ν {x | 1 < o x - o' x} + tailProb z₀ with hE
-  have h3 : ∀ t, H.indicator 1 t ≤ ∫⁻ x, {x | u < o' x}.indicator 1 x * tilt (b * t ^ 2) (o x) ∂ν + E := by
+  have h3 : ∀ t, H.indicator 1 t ≤ ∫⁻ x, {x | u < o' x}.indicator 1 x * tiltLR (b * t ^ 2) (o x) ∂ν + E := by
     intro t
     by_cases ht : t ∈ H
     · rw [Set.indicator_of_mem ht, Pi.one_apply]

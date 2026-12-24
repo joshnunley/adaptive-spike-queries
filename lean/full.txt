@@ -75,3 +75,14 @@ SpikeAim
 SpikeReach
 SpikeLower
 SpikeLaw
+SpikePlane
+SpikeBingham
+SpikeOutlier
+SpikeHigh
+SpikeEigen
+SpikeTransfer
+SpikeFull
+SpikeMean
+SpikeMeanLaw
+SpikeEigenLaw
+SpikeTheoremTwo

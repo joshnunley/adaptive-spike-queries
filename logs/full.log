@@ -1,4 +1,4 @@
-FULL 77 modules, 2871 constants, 2408 theorems
+FULL 93 modules, 3166 constants, 2643 theorems
 def AdaptiveSpike.goeFlat : (d : ℕ) → MeasureTheory.Measure (AdaptiveSpike.Flat d) :=
 fun d => MeasureTheory.Measure.map AdaptiveSpike.symm (ProbabilityTheory.stdGaussian (AdaptiveSpike.Flat d))
 def AdaptiveSpike.logLR : {d : ℕ} →
@@ -406,3 +406,105 @@ fun {d} hd l T =>
                       ‖v‖ = 1 →
                         AdaptiveSpike.capProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η ≤
                           q.exceed T l v η + ENNReal.ofReal ε
+def AdaptiveSpike.Leading : {d : ℕ} → AdaptiveSpike.Flat d → AdaptiveSpike.Vec d → Prop :=
+fun {d} Y e =>
+  ‖e‖ = 1 ∧
+    ∀ (u : AdaptiveSpike.Vec d), inner ℝ u ((AdaptiveSpike.actL Y) u) ≤ inner ℝ e ((AdaptiveSpike.actL Y) e) * ‖u‖ ^ 2
+def AdaptiveSpike.leadOv : {d : ℕ} → AdaptiveSpike.Flat d → AdaptiveSpike.Vec d → ℝ :=
+fun {d} Y q => sSup {r | ∃ e, AdaptiveSpike.Leading Y e ∧ r = inner ℝ q e ^ 2}
+@AdaptiveSpike.leadOv_spec : ∀ {d : ℕ},
+  0 < d →
+    ∀ (Y : AdaptiveSpike.Flat d) (q : AdaptiveSpike.Vec d),
+      ∃ e,
+        AdaptiveSpike.Leading Y e ∧
+          AdaptiveSpike.leadOv Y q = inner ℝ q e ^ 2 ∧
+            ∀ (e' : AdaptiveSpike.Vec d), AdaptiveSpike.Leading Y e' → inner ℝ q e' ^ 2 ≤ AdaptiveSpike.leadOv Y q
+@AdaptiveSpike.slip_prob : ∀ {l δ ε : ℝ},
+  1 < l →
+    0 < δ →
+      0 < ε →
+        ∃ D,
+          ∀ d ≥ D,
+            ∀ (Q : AdaptiveSpike.Flat d → AdaptiveSpike.Vec d),
+              Measurable Q →
+                (∀ (Y : AdaptiveSpike.Flat d), ‖Q Y‖ = 1) →
+                  ∫⁻ (v : AdaptiveSpike.Vec d),
+                      (AdaptiveSpike.goeFlat d)
+                        {W |
+                          δ <
+                            AdaptiveSpike.slip l v (W + l • AdaptiveSpike.tens v v)
+                              (Q (W + l • AdaptiveSpike.tens v v))} ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d) ≤
+                    ENNReal.ofReal ε
+def AdaptiveSpike.meanVal : ℝ → ℝ → ENNReal :=
+fun R B => ∫⁻ (g : ℝ), ENNReal.ofReal (AdaptiveSpike.wval R (B * g ^ 2)) ∂ProbabilityTheory.gaussianReal 0 1
+def AdaptiveSpike.Estimate.overlap : {d : ℕ} →
+  {A : AdaptiveSpike.Algorithm d} → AdaptiveSpike.Estimate A → ℕ → ℝ → AdaptiveSpike.Vec d → ENNReal :=
+fun {d} {A} q T l v =>
+  ∫⁻ (ω : A.Ω),
+    ∫⁻ (W : AdaptiveSpike.Flat d),
+      ENNReal.ofReal
+        (inner ℝ (q.out ω (A.replies T (W + l • AdaptiveSpike.tens v v) ω)) v ^ 2) ∂AdaptiveSpike.goeFlat d ∂A.ρ
+@AdaptiveSpike.mean_law : ∀ {l ε : ℝ},
+  1 < l →
+    0 < ε →
+      ∃ D,
+        ∀ d ≥ D,
+          ∀ (T : ℕ),
+            (∀ (A : AdaptiveSpike.Algorithm d) (q : AdaptiveSpike.Estimate A),
+                ∫⁻ (v : AdaptiveSpike.Vec d), q.overlap T l v ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d) ≤
+                  AdaptiveSpike.meanVal (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) + ENNReal.ofReal ε) ∧
+              ∃ A q,
+                ∀ (v : AdaptiveSpike.Vec d),
+                  ‖v‖ = 1 →
+                    AdaptiveSpike.meanVal (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) ≤ q.overlap T l v + ENNReal.ofReal ε
+def AdaptiveSpike.eigProb : ℝ → ℝ → ℝ → ENNReal :=
+fun R B η => (ProbabilityTheory.gaussianReal 0 1) {g | η < AdaptiveSpike.wval R (B * g ^ 2) / R}
+def AdaptiveSpike.eigMean : ℝ → ℝ → ENNReal :=
+fun R B => ∫⁻ (g : ℝ), ENNReal.ofReal (AdaptiveSpike.wval R (B * g ^ 2) / R) ∂ProbabilityTheory.gaussianReal 0 1
+def AdaptiveSpike.Estimate.leadExceed : {d : ℕ} →
+  {A : AdaptiveSpike.Algorithm d} → AdaptiveSpike.Estimate A → ℕ → ℝ → AdaptiveSpike.Vec d → ℝ → ENNReal :=
+fun {d} {A} q T l v η =>
+  ∫⁻ (ω : A.Ω),
+    (AdaptiveSpike.goeFlat d)
+      {W |
+        η <
+          AdaptiveSpike.leadOv (W + l • AdaptiveSpike.tens v v)
+            (q.out ω (A.replies T (W + l • AdaptiveSpike.tens v v) ω))} ∂A.ρ
+def AdaptiveSpike.Estimate.leadOverlap : {d : ℕ} →
+  {A : AdaptiveSpike.Algorithm d} → AdaptiveSpike.Estimate A → ℕ → ℝ → AdaptiveSpike.Vec d → ENNReal :=
+fun {d} {A} q T l v =>
+  ∫⁻ (ω : A.Ω),
+    ∫⁻ (W : AdaptiveSpike.Flat d),
+      ENNReal.ofReal
+        (AdaptiveSpike.leadOv (W + l • AdaptiveSpike.tens v v)
+          (q.out ω (A.replies T (W + l • AdaptiveSpike.tens v v) ω))) ∂AdaptiveSpike.goeFlat d ∂A.ρ
+@AdaptiveSpike.eigen_tail_law : ∀ {l η ε : ℝ},
+  1 < l →
+    0 < η →
+      η < 1 →
+        0 < ε →
+          ∃ D,
+            ∀ d ≥ D,
+              ∀ (T : ℕ),
+                (∀ (A : AdaptiveSpike.Algorithm d) (q : AdaptiveSpike.Estimate A),
+                    ∫⁻ (v : AdaptiveSpike.Vec d), q.leadExceed T l v η ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d) ≤
+                      AdaptiveSpike.eigProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η + ENNReal.ofReal ε) ∧
+                  ∃ A q,
+                    ∀ (v : AdaptiveSpike.Vec d),
+                      ‖v‖ = 1 →
+                        AdaptiveSpike.eigProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η ≤
+                          q.leadExceed T l v η + ENNReal.ofReal ε
+@AdaptiveSpike.eigen_mean_law : ∀ {l ε : ℝ},
+  1 < l →
+    0 < ε →
+      ∃ D,
+        ∀ d ≥ D,
+          ∀ (T : ℕ),
+            (∀ (A : AdaptiveSpike.Algorithm d) (q : AdaptiveSpike.Estimate A),
+                ∫⁻ (v : AdaptiveSpike.Vec d), q.leadOverlap T l v ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d) ≤
+                  AdaptiveSpike.eigMean (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) + ENNReal.ofReal ε) ∧
+              ∃ A q,
+                ∀ (v : AdaptiveSpike.Vec d),
+                  ‖v‖ = 1 →
+                    AdaptiveSpike.eigMean (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) ≤
+                      q.leadOverlap T l v + ENNReal.ofReal ε

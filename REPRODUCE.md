@@ -22,7 +22,7 @@ PASS 15 modules, 204 entries, 204 distinct names, 162 theorem entries
 78 theorem types and axiom reports, 17 definition or inductive displays.
 ```
 
-It then builds the modules listed in [full.txt](lean/full.txt), which prove the reduction from the matrix model to fresh Gaussian vectors, checks the axioms of all their constants with [Full.lean](checks/Full.lean) and compares the displayed statements with [the saved report](logs/full.log).
+It then builds the modules listed in [full.txt](lean/full.txt), which prove the three theorems from the matrix model, checks the axioms of all their constants with [Full.lean](checks/Full.lean) and compares the displayed statements with [the saved report](logs/full.log).
 
 The 162 entries include generated theorems. [Saved logs](logs/inspection.log) and the [type listing](logs/statements.log) can also be examined without Lean. `python3 verify.py --audit` checks the file hashes, inventory, saved axiom reports and reported finite values using the Python standard library. A matching manifest ensures consistency with the supplied files. It does not authenticate the download.
 

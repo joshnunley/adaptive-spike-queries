@@ -10,17 +10,17 @@ open scoped RealInnerProductSpace ENNReal NNReal
 namespace AdaptiveSpike
 
 /-- The likelihood ratio of a normal variable with mean `θ`. -/
-noncomputable def tilt (θ z : ℝ) : ℝ≥0∞ := ENNReal.ofReal (Real.exp (θ * z - θ ^ 2 / 2))
+noncomputable def tiltLR (θ z : ℝ) : ℝ≥0∞ := ENNReal.ofReal (Real.exp (θ * z - θ ^ 2 / 2))
 
 @[fun_prop]
-lemma measurable_tilt : Measurable fun p : ℝ × ℝ => tilt p.1 p.2 := by unfold tilt; fun_prop
+lemma measurable_tilt : Measurable fun p : ℝ × ℝ => tiltLR p.1 p.2 := by unfold tiltLR; fun_prop
 
-lemma mixLR_tilt (b z : ℝ) : mixLR b z = ∫⁻ t, tilt (b * t ^ 2) z ∂(gaussianReal 0 1) := rfl
+lemma mixLR_tilt (b z : ℝ) : mixLR b z = ∫⁻ t, tiltLR (b * t ^ 2) z ∂(gaussianReal 0 1) := rfl
 
-lemma lintegral_tilt (θ : ℝ) : ∫⁻ z, tilt θ z ∂(gaussianReal 0 1) = 1 := lintegral_exp_gauss θ
+lemma lintegral_tilt (θ : ℝ) : ∫⁻ z, tiltLR θ z ∂(gaussianReal 0 1) = 1 := lintegral_exp_gauss θ
 
 lemma tilt_tail (θ z : ℝ) :
-    ∫⁻ x, {x : ℝ | z ≤ x}.indicator 1 x * tilt θ x ∂(gaussianReal 0 1) = tailProb (z - θ) := by
+    ∫⁻ x, {x : ℝ | z ≤ x}.indicator 1 x * tiltLR θ x ∂(gaussianReal 0 1) = tailProb (z - θ) := by
   have mi : Measurable ({x : ℝ | z ≤ x}.indicator (1 : ℝ → ℝ≥0∞)) :=
     measurable_one.indicator (measurableSet_ge z)
   have h := gauss_shift θ _ mi
@@ -36,25 +36,25 @@ lemma tilt_tail (θ z : ℝ) :
 lemma tilt_cap {X : Type*} [MeasurableSpace X] {ν : Measure X} {o : X → ℝ}
     (hl : ∀ F : ℝ → ℝ≥0∞, Measurable F → ∫⁻ x, F (o x) ∂ν = ∫⁻ z, F z ∂(gaussianReal 0 1))
     {θ z : ℝ} (hθ : 0 ≤ θ) {φ : X → ℝ≥0∞} (hφ : Measurable φ) (hφ1 : ∀ x, φ x ≤ 1) :
-    ∫⁻ x, φ x * tilt θ (o x) ∂ν
+    ∫⁻ x, φ x * tiltLR θ (o x) ∂ν
       ≤ ENNReal.ofReal (Real.exp (z ^ 2 / 2)) * ∫⁻ x, φ x ∂ν + tailProb (z - θ) := by
   have mi : Measurable ({x : ℝ | z ≤ x}.indicator (1 : ℝ → ℝ≥0∞)) :=
     measurable_one.indicator (measurableSet_ge z)
-  have h1 : ∀ x, φ x * tilt θ (o x) ≤ ENNReal.ofReal (Real.exp (z ^ 2 / 2)) * φ x
-      + {x : ℝ | z ≤ x}.indicator 1 (o x) * tilt θ (o x) := by
+  have h1 : ∀ x, φ x * tiltLR θ (o x) ≤ ENNReal.ofReal (Real.exp (z ^ 2 / 2)) * φ x
+      + {x : ℝ | z ≤ x}.indicator 1 (o x) * tiltLR θ (o x) := by
     intro x
     by_cases hx : z ≤ o x
     · rw [Set.indicator_of_mem (s := {x : ℝ | z ≤ x}) hx, Pi.one_apply]
       exact le_add_left (mul_le_mul_left (hφ1 x) _)
     · rw [Set.indicator_of_notMem (s := {x : ℝ | z ≤ x}) hx, zero_mul, add_zero, mul_comm]
-      unfold tilt
+      unfold tiltLR
       gcongr
       have hx := (not_le.1 hx).le
       nlinarith [sq_nonneg (z - θ), mul_le_mul_of_nonneg_left hx hθ]
   refine (lintegral_mono h1).trans ?_
   have m1 : Measurable fun x => ENNReal.ofReal (Real.exp (z ^ 2 / 2)) * φ x := by fun_prop
-  have m2 : Measurable fun x => {x : ℝ | z ≤ x}.indicator (1 : ℝ → ℝ≥0∞) x * tilt θ x := by
-    unfold tilt; fun_prop
+  have m2 : Measurable fun x => {x : ℝ | z ≤ x}.indicator (1 : ℝ → ℝ≥0∞) x * tiltLR θ x := by
+    unfold tiltLR; fun_prop
   rw [lintegral_add_left m1, lintegral_const_mul _ hφ, hl _ m2, tilt_tail]
 
 section Early
@@ -72,11 +72,11 @@ lemma Incr.tail (h : Incr μ K T A v b) {T₀ : ℕ} (h0 : K ≤ T₀) (h1 : T�
     law := fun j hj hj' => h.law j (h0.trans hj) hj' }
 
 lemma tilt_padded (h : Incr μ K T A v b) (hb : 0 < b) (θ : ℝ) (n : ℕ → S) :
-    ∫⁻ s, tilt θ (padded A v K T b (n, s)) ∂(gaussianReal 0 1)
+    ∫⁻ s, tiltLR θ (padded A v K T b (n, s)) ∂(gaussianReal 0 1)
       = ENNReal.ofReal (Real.exp (θ / b * total A K T n - (θ / b) ^ 2 * total v K T n / 2)) := by
   refine Eq.trans ?_ (pad_exp (θ := θ / b) (α := total A K T n) (h.sum n))
   refine lintegral_congr fun s => ?_
-  rw [tilt, padded]
+  rw [tiltLR, padded]
   congr 2
   simp only [total]
   field_simp
@@ -86,21 +86,21 @@ part of the signal that is available at date `T₀`. -/
 theorem Incr.early (h : Incr μ K T A v b) (hb : 0 < b) {T₀ : ℕ} {b₀ : ℝ} (h₀ : Incr μ K T₀ A v b₀)
     (hb₀ : 0 < b₀) (hT : T₀ ≤ T) {ψ : (ℕ → S) → ℝ≥0∞} (hψ : Measurable ψ) (hψ1 : ∀ n, ψ n ≤ 1)
     (hψb : Before T₀ ψ) {θ : ℝ} (hθ : 0 ≤ θ) :
-    ∫⁻ p, ψ p.1 * tilt θ (padded A v K T b p) ∂((draws μ).prod (gaussianReal 0 1))
+    ∫⁻ p, ψ p.1 * tiltLR θ (padded A v K T b p) ∂((draws μ).prod (gaussianReal 0 1))
       ≤ ∫⁻ n, ψ n ∂(draws μ) + ENNReal.ofReal (θ * (b₀ / b)) := by
   have hKT := h₀.KT
   have mt := measurable_tilt
   have key : ∀ {T : ℕ} {b : ℝ} (h : Incr μ K T A v b) (hb : 0 < b) (θ : ℝ),
-      ∫⁻ p, ψ p.1 * tilt θ (padded A v K T b p) ∂((draws μ).prod (gaussianReal 0 1))
+      ∫⁻ p, ψ p.1 * tiltLR θ (padded A v K T b p) ∂((draws μ).prod (gaussianReal 0 1))
         = ∫⁻ n, ψ n * ENNReal.ofReal (Real.exp (θ / b * total A K T n
           - (θ / b) ^ 2 * total v K T n / 2)) ∂(draws μ) := by
     intro T b h hb θ
     have mp := measurable_padded h
-    have mt' : Measurable fun p : (ℕ → S) × ℝ => tilt θ (padded A v K T b p) :=
+    have mt' : Measurable fun p : (ℕ → S) × ℝ => tiltLR θ (padded A v K T b p) :=
       mt.comp (measurable_const.prodMk mp)
     rw [lintegral_prod _ (by fun_prop)]
     refine lintegral_congr fun n => ?_
-    rw [← tilt_padded h hb, lintegral_const_mul (ψ n) (f := fun s => tilt θ (padded A v K T b (n, s)))
+    rw [← tilt_padded h hb, lintegral_const_mul (ψ n) (f := fun s => tiltLR θ (padded A v K T b (n, s)))
       (mt'.comp measurable_prodMk_left)]
   have hbefore : Before T₀ fun n => ψ n * ENNReal.ofReal (Real.exp (θ / b * total A K T₀ n
       - (θ / b) ^ 2 * total v K T₀ n / 2)) := by
@@ -119,8 +119,8 @@ theorem Incr.early (h : Incr μ K T A v b) (hb : 0 < b) {T₀ : ℕ} {b₀ : ℝ
       - (θ / b) ^ 2 * total v K T₀ n / 2))) (by fun_prop) (before_const _ _) hbefore
   have h4 : ∀ (f : ℕ → (ℕ → S) → ℝ) n, total f K T n = total f K T₀ n + ∑ j ∈ Finset.Ico T₀ T, f j n :=
     fun f n => (Finset.sum_Ico_consecutive _ hKT hT).symm
-  have h5 : ∫⁻ p, ψ p.1 * tilt θ (padded A v K T b p) ∂((draws μ).prod (gaussianReal 0 1))
-      = ∫⁻ p, ψ p.1 * tilt (θ * (b₀ / b)) (padded A v K T₀ b₀ p) ∂((draws μ).prod (gaussianReal 0 1)) := by
+  have h5 : ∫⁻ p, ψ p.1 * tiltLR θ (padded A v K T b p) ∂((draws μ).prod (gaussianReal 0 1))
+      = ∫⁻ p, ψ p.1 * tiltLR (θ * (b₀ / b)) (padded A v K T₀ b₀ p) ∂((draws μ).prod (gaussianReal 0 1)) := by
     rw [key h hb, key h₀ hb₀, show θ * (b₀ / b) / b₀ = θ / b by field_simp, ← h3]
     refine lintegral_congr fun n => ?_
     rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, h4, h4]
@@ -190,7 +190,7 @@ theorem compare_dates {a₀ l₁ l : ℝ} {d T T₀ : ℕ} (h : Window a₀ l₁
             ∂((draws (stdGaussian (Vec d))).prod (gaussianReal 0 1))
             + ENNReal.ofReal (rate a₀ l₁ d (signal l d T) M)) ∧
       ∀ ψ : (ℕ → Vec d) → ℝ≥0∞, Measurable ψ → (∀ n, ψ n ≤ 1) → Before T₀ ψ → ∀ θ : ℝ, 0 ≤ θ →
-        ∫⁻ p, ψ p.1 * tilt θ (obsOf q l K T (signal l d T) p)
+        ∫⁻ p, ψ p.1 * tiltLR θ (obsOf q l K T (signal l d T) p)
             ∂((draws (stdGaussian (Vec d))).prod (gaussianReal 0 1))
           ≤ ∫⁻ n, ψ n ∂(draws (stdGaussian (Vec d)))
             + ENNReal.ofReal (θ * (signal l d T₀ / signal l d T)) := by

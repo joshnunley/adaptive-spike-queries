@@ -76,31 +76,52 @@ def largeSet (l : ℝ) (T : ℕ) (v : Vec d) (s c : ℝ) : Set (Vec d × Flat d)
 def crossSet (T : ℕ) (v : Vec d) (c : ℝ) : Set (Vec d × Flat d) :=
   {p | ∀ j ≤ T, ∀ k ≤ T, |⟪p.1, wave (actL p.2) j (wave (actL p.2) k v)⟫| ≤ c}
 
-/-- An estimate exceeds the level. -/
-def Estimate.hits {A : Algorithm d} (q : Estimate A) (T : ℕ) (l : ℝ) (v : Vec d) (η : ℝ) : Set (A.Ω × Flat d) :=
-  {p | η < ⟪q.out p.1 (A.replies T (p.2 + l • tens v v) p.1), v⟫ ^ 2}
+lemma measurable_wave_pair (j : ℕ) : Measurable fun p : Vec d × Flat d => wave (actL p.2) j p.1 := by
+  induction j using Nat.strong_induction_on with
+  | _ j ih =>
+    match j with
+    | 0 => exact measurable_fst
+    | 1 => exact Measurable.act' measurable_snd measurable_fst
+    | i + 2 => exact (Measurable.act' measurable_snd (ih (i + 1) (by omega))).sub (ih i (by omega))
 
-lemma Estimate.measurable_hits {A : Algorithm d} (q : Estimate A) (T : ℕ) (l : ℝ) (v : Vec d) (η : ℝ) :
-    MeasurableSet (q.hits T l v η) := by
-  have h1 : Measurable fun p : A.Ω × Flat d => ((v, p.1), p.2) :=
-    (measurable_const.prodMk measurable_fst).prodMk measurable_snd
-  exact measurableSet_lt measurable_const (Measurable.comp
-    (g := fun p : (Vec d × A.Ω) × Flat d => ⟪q.out p.1.2 (A.replies T (p.2 + l • tens p.1.1 p.1.1) p.1.2), p.1.1⟫ ^ 2)
-    (f := fun p : A.Ω × Flat d => ((v, p.1), p.2)) (q.measurable_inner T l) h1)
+/-- The normalized sum of `l ^ j` times the Chebyshev iterates of `Y` from `u`, or zero. -/
+noncomputable def core (l : ℝ) (T : ℕ) (Y : Flat d) (u : Vec d) : Vec d :=
+  unitize (linear l (fun j => wave (actL Y) j u) T)
 
-lemma Estimate.hits_exceed {A : Algorithm d} (q : Estimate A) (T : ℕ) (l : ℝ) (v : Vec d) (η : ℝ) :
-    ∫⁻ ω, goeFlat d {W | (ω, W) ∈ q.hits T l v η} ∂A.ρ = q.exceed T l v η := rfl
+lemma measurable_core (l : ℝ) (T : ℕ) : Measurable fun p : Vec d × Flat d => core l T p.2 p.1 := by
+  have h1 : Measurable fun p : Vec d × Flat d => linear l (fun j => wave (actL p.2) j p.1) T := by
+    unfold linear
+    exact Finset.measurable_sum _ fun j _ => (measurable_wave_pair j).const_smul (l ^ j)
+  exact measurable_unitize.comp h1
 
 /-- The linear estimate exceeds the level. -/
-def hitSet (hd : 0 < d) (l : ℝ) (T T' : ℕ) (v : Vec d) (η : ℝ) : Set (Vec d × Flat d) :=
-  (chebEst hd l T).hits T' l v η
+def hitSet (l : ℝ) (T : ℕ) (v : Vec d) (η : ℝ) : Set (Vec d × Flat d) :=
+  {p | η < ⟪core l T (p.2 + l • tens v v) p.1, v⟫ ^ 2}
 
-lemma measurable_hitSet (hd : 0 < d) (l : ℝ) (T T' : ℕ) (v : Vec d) (η : ℝ) :
-    MeasurableSet (hitSet hd l T T' v η) := (chebEst hd l T).measurable_hits T' l v η
+lemma measurable_hitSet (l : ℝ) (T : ℕ) (v : Vec d) (η : ℝ) : MeasurableSet (hitSet l T v η) := by
+  have h1 : Measurable fun p : Vec d × Flat d => core l T (p.2 + l • tens v v) p.1 :=
+    Measurable.comp (g := fun p : Vec d × Flat d => core l T p.2 p.1)
+      (f := fun p : Vec d × Flat d => (p.1, p.2 + l • tens v v)) (measurable_core l T)
+      (measurable_fst.prodMk (measurable_snd.add_const _))
+  exact measurableSet_lt measurable_const ((h1.inner measurable_const).pow_const 2)
 
-lemma hitSet_exceed (hd : 0 < d) (l : ℝ) (T T' : ℕ) (v : Vec d) (η : ℝ) :
-    ∫⁻ u, goeFlat d {W | (u, W) ∈ hitSet hd l T T' v η} ∂(sphereLaw (Vec d))
-      = (chebEst hd l T).exceed T' l v η := (chebEst hd l T).hits_exceed T' l v η
+/-- The probability that the linear estimate exceeds the level. -/
+noncomputable def coreExceed (l : ℝ) (T : ℕ) (v : Vec d) (η : ℝ) : ℝ≥0∞ :=
+  ∫⁻ u, goeFlat d {W | (u, W) ∈ hitSet l T v η} ∂(sphereLaw (Vec d))
+
+lemma core_eq (hd : 0 < d) (l : ℝ) {T T' : ℕ} (hT : T ≤ T') (Y : Flat d) (u : Vec d) (h : core l T Y u ≠ 0) :
+    (chebEst hd l T).out u ((chebAlg d).replies T' Y u) = core l T Y u := by
+  refine chebEst_out hd l hT Y u fun h0 => h ?_
+  rw [core, h0, unitize, smul_zero]
+
+lemma coreExceed_le (hd : 0 < d) (l : ℝ) {T T' : ℕ} (hT : T ≤ T') (v : Vec d) {η : ℝ} (hη : 0 < η) :
+    coreExceed l T v η ≤ (chebEst hd l T).exceed T' l v η := by
+  refine lintegral_mono fun u => measure_mono fun W hW => ?_
+  have hW : η < ⟪core l T (W + l • tens v v) u, v⟫ ^ 2 := hW
+  have h0 : core l T (W + l • tens v v) u ≠ 0 := fun h0 => by
+    rw [h0, inner_zero_left] at hW; norm_num at hW; linarith
+  change η < ⟪(chebEst hd l T).out u ((chebAlg d).replies T' (W + l • tens v v) u), v⟫ ^ 2
+  rw [core_eq hd l hT _ u h0]; exact hW
 
 lemma measurable_largeSet (l : ℝ) (T : ℕ) (v : Vec d) (s c : ℝ) : MeasurableSet (largeSet l T v s c) := by
   have ma : Measurable fun p : Vec d × Flat d => aim l T v p.2 := (measurable_aim l T v).comp measurable_snd
@@ -200,12 +221,12 @@ lemma entries_prob (u : Vec d) :
     _ = _ := by rw [pow_one]; ring
 
 /-- For a fixed start the estimate misses the level with small probability. -/
-lemma miss_prob (hd : 0 < d) {v u : Vec d} (hv : ‖v‖ = 1) (hu : ‖u‖ = 1) {T' : ℕ} (hT : T ≤ T') {β : ℝ}
+lemma miss_prob {v u : Vec d} (hv : ‖v‖ = 1) (hu : ‖u‖ = 1) {β : ℝ}
     (hβ0 : 0 ≤ β) (hβ : goeFlat d {W | ¬ Bounded ρ W} ≤ ENNReal.ofReal β)
     {η κ s : ℝ} (hη : 0 < η) (hηR : η < top l) (hκ : 0 < κ) (hκy : κ * (1 + 1 / y) ≤ 1 - 1 / y)
     (hs : s ^ 2 * (κ ^ 2 * (l ^ 2) ^ T) = lev (top l) η * d)
     (hη' : η + 1 / y < wval (top l) (lev (top l) η / κ)) :
-    goeFlat d {W | (u, W) ∈ largeSet l T v s (1 + y / √d) ∩ (hitSet hd l T T' v η)ᶜ ∩ crossSet T v (y ^ 6 / √d)}
+    goeFlat d {W | (u, W) ∈ largeSet l T v s (1 + y / √d) ∩ (hitSet l T v η)ᶜ ∩ crossSet T v (y ^ 6 / √d)}
       ≤ ENNReal.ofReal (β + (101 / y + 101 / y)) := by
   have b1 := h.sizes.1
   have h1 := meas_or _ (by positivity) (by positivity) (h.entries_prob v) (h.entries_prob u)
@@ -215,31 +236,26 @@ lemma miss_prob (hd : 0 < d) {v u : Vec d} (hv : ‖v‖ = 1) (hu : ‖u‖ = 1)
   by_contra hcon
   simp only [not_or, not_not] at hcon
   obtain ⟨c1, c2, c3⟩ := hcon
-  obtain ⟨k1, k2⟩ := h.exceeds hv hu c1 c2 c3 w3 hη hηR hκ hκy hs hη' w1
-  refine w2 ?_
-  change η < ⟪(chebEst hd l T).out u ((chebAlg d).replies T' (W + l • tens v v) u), v⟫ ^ 2
-  rw [chebEst_out hd l hT _ u k1]
-  exact k2
+  exact w2 (h.exceeds hv hu c1 c2 c3 w3 hη hηR hκ hκy hs hη' w1).2
 
 /-- **The linear estimate exceeds a level with almost the stated probability.** -/
-theorem attain (hd : 0 < d) {v : Vec d} (hv : ‖v‖ = 1) {T' : ℕ} (hT : T ≤ T') {β : ℝ} (hβ0 : 0 ≤ β)
+theorem attain (hd : 0 < d) {v : Vec d} (hv : ‖v‖ = 1) {β : ℝ} (hβ0 : 0 ≤ β)
     (hβ : goeFlat d {W | ¬ Bounded ρ W} ≤ ENNReal.ofReal β)
     {η κ s : ℝ} (hs0 : 0 ≤ s) (hη : 0 < η) (hηR : η < top l) (hκ : 0 < κ) (hκy : κ * (1 + 1 / y) ≤ 1 - 1 / y)
     (hs : s ^ 2 * (κ ^ 2 * (l ^ 2) ^ T) = lev (top l) η * d)
     (hη' : η + 1 / y < wval (top l) (lev (top l) η / κ)) :
     gaussianReal 0 1 {r | s < |r|}
-      ≤ (chebEst hd l T).exceed T' l v η + ENNReal.ofReal (2 * β + 1000 / y) := by
+      ≤ coreExceed l T v η + ENNReal.ofReal (2 * β + 1000 / y) := by
   obtain ⟨b1, b2, b3, b4, b5, b6⟩ := h.sizes
   have : Nontrivial (Vec d) := nontrivial_of_finrank_pos (R := ℝ) (by
     rw [finrank_euclideanSpace_fin]; omega)
   have key := slices (μ := sphereLaw (Vec d)) (ν := goeFlat d) (measurable_largeSet l T v s (1 + y / √d))
-    (measurable_hitSet hd l T T' v η) (measurable_crossSet T v (y ^ 6 / √d)) (Bad := {W | ¬ Bounded ρ W})
+    (measurable_hitSet l T v η) (measurable_crossSet T v (y ^ 6 / √d)) (Bad := {W | ¬ Bounded ρ W})
     (γ := gaussianReal 0 1 {r | s < |r|})
     (fun W => sphere_large hd (aim l T v W) hs0 b1) (fun W hW => h.cross_prob hv (not_not.1 hW))
     (by
       filter_upwards [sphereLaw_norm (E := Vec d)] with u hu
-      exact h.miss_prob hd hv hu hT hβ0 hβ hη hηR hκ hκy hs hη') hβ
-  rw [hitSet_exceed] at key
+      exact h.miss_prob hv hu hβ0 hβ hη hηR hκ hκy hs hη') hβ
   refine key.trans (add_le_add le_rfl ?_)
   have e1 : 96 / y ^ 2 ≤ 96 / y := by gcongr; exact le_self_pow₀ b2 two_ne_zero
   rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),

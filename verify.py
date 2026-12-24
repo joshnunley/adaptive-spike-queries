@@ -177,7 +177,8 @@ def lean(path, env, obj=None):
 def build_full(env, obj):
     """Build the modules of full.txt, each one after the modules that it imports."""
     names = read(SRC/"full.txt").split()
-    todo = {n: set(re.findall(r"^import (Spike\w+)$",read(SRC/(n+".lean")),re.M)) for n in names}
+    built = set(read(SRC/"modules.txt").split())
+    todo = {n: set(re.findall(r"^import (Spike\w+)$",read(SRC/(n+".lean")),re.M))-built for n in names}
     require(all(m in names for ms in todo.values() for m in ms),"imports of the complete proofs")
     running = {}
     with ThreadPoolExecutor(max_workers=min(8,os.cpu_count() or 1)) as pool:

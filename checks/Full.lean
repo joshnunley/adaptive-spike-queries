@@ -75,6 +75,17 @@ import SpikeAim
 import SpikeReach
 import SpikeLower
 import SpikeLaw
+import SpikePlane
+import SpikeBingham
+import SpikeOutlier
+import SpikeHigh
+import SpikeEigen
+import SpikeTransfer
+import SpikeFull
+import SpikeMean
+import SpikeMeanLaw
+import SpikeEigenLaw
+import SpikeTheoremTwo
 import Lean.Util.CollectAxioms
 open Lean
 
@@ -150,3 +161,16 @@ run_cmd do
 #check @AdaptiveSpike.exceed_lower
 #check @AdaptiveSpike.goe_norm
 #check @AdaptiveSpike.tail_law
+#print AdaptiveSpike.Leading
+#print AdaptiveSpike.leadOv
+#check @AdaptiveSpike.leadOv_spec
+#check @AdaptiveSpike.slip_prob
+#print AdaptiveSpike.meanVal
+#print AdaptiveSpike.Estimate.overlap
+#check @AdaptiveSpike.mean_law
+#print AdaptiveSpike.eigProb
+#print AdaptiveSpike.eigMean
+#print AdaptiveSpike.Estimate.leadExceed
+#print AdaptiveSpike.Estimate.leadOverlap
+#check @AdaptiveSpike.eigen_tail_law
+#check @AdaptiveSpike.eigen_mean_law

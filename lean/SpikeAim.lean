@@ -69,6 +69,27 @@ lemma tiny {n : ℕ} (hn : n ≤ 190) : y ^ n / √(d : ℝ) ≤ 1 / y ^ 2 := by
   rw [b4, div_le_div_iff₀ (by positivity) (by positivity), one_mul, ← pow_add]
   exact pow_le_pow_right₀ b2 (by omega)
 
+/-- Distance of the direction from the discounted sum of the basis. -/
+lemma aim_dist {v : Vec d} (hv : ‖v‖ = 1) {W : Flat d} (hb : Bounded ρ W)
+    (h1 : Entries T (2 * y ^ 2 / √d) v W) : ‖aim l T v W - cone l (krylov v W) (T + 1)‖ ≤ y ^ 7 / √d := by
+  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := h.sizes
+  have hl0 : 0 < l := by linarith [h.l1]
+  have hsd : 0 < √(d : ℝ) := by rw [b4]; positivity
+  have e3 : aim l T v W - cone l (krylov v W) (T + 1) = ∑ i ∈ Finset.range (T + 1), (1 / l) ^ i • (wave (actL W) i v - krylov v W i) := by
+    rw [aim, cone, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i _ => (smul_sub _ _ _).symm
+  have e4 : ∀ i ∈ Finset.range (T + 1), ‖(1 / l) ^ i • (wave (actL W) i v - krylov v W i)‖ ≤ y ^ 6 / √d := by
+    intro i hi
+    have hi := Finset.mem_range.1 hi
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity)]
+    have h3 : (1 / l) ^ i ≤ 1 := pow_le_one₀ (by positivity) (by rw [div_le_one hl0]; exact h.l1.le)
+    exact (mul_le_of_le_one_left (norm_nonneg _) h3).trans (h.basis_close hv hb h1 (by omega))
+  rw [e3]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum e4).trans ?_)
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  calc _ ≤ y * (y ^ 6 / √d) := by gcongr; push_cast; exact h.Ty
+    _ = _ := by ring
+
 /-- The size of the direction. -/
 lemma aim_size {v : Vec d} (hv : ‖v‖ = 1) {W : Flat d} (hb : Bounded ρ W)
     (h1 : Entries T (2 * y ^ 2 / √d) v W) :
@@ -88,22 +109,7 @@ lemma aim_size {v : Vec d} (hv : ‖v‖ = 1) {W : Flat d} (hb : Bounded ρ W)
   have hg : 0 < gsum l T := by
     have h3 : 1 / l ^ 2 < 1 := by rw [div_lt_one (by positivity)]; exact hl2
     exact pos_of_mul_pos_right (by rw [e1]; linarith) ht.le
-  -- distance of the direction from the discounted sum of the basis
-  have hdist : ‖aim l T v W - V‖ ≤ y ^ 7 / √d := by
-    have e3 : aim l T v W - V = ∑ i ∈ Finset.range (T + 1), (1 / l) ^ i • (wave (actL W) i v - krylov v W i) := by
-      rw [aim, hV, cone, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun i _ => (smul_sub _ _ _).symm
-    have e4 : ∀ i ∈ Finset.range (T + 1), ‖(1 / l) ^ i • (wave (actL W) i v - krylov v W i)‖ ≤ y ^ 6 / √d := by
-      intro i hi
-      have hi := Finset.mem_range.1 hi
-      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity)]
-      have h3 : (1 / l) ^ i ≤ 1 := pow_le_one₀ (by positivity) (by rw [div_le_one hl0]; exact h.l1.le)
-      exact (mul_le_of_le_one_left (norm_nonneg _) h3).trans (h.basis_close hv hb h1 (by omega))
-    rw [e3]
-    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum e4).trans ?_)
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    calc _ ≤ y * (y ^ 6 / √d) := by gcongr; push_cast; exact h.Ty
-      _ = _ := by ring
+  have hdist : ‖aim l T v W - V‖ ≤ y ^ 7 / √d := h.aim_dist hv hb h1
   have hgy : gsum l T ≤ y * (l ^ 2) ^ T := by
     rw [gsum]
     refine (Finset.sum_le_sum fun j hj => pow_le_pow_right₀ hl2.le

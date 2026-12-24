@@ -89,16 +89,16 @@ lemma tailProb_anti {c c' : ℝ} (h : c ≤ c') : tailProb c' ≤ tailProb c :=
 
 lemma mix_swap {Y : Type*} [MeasurableSpace Y] (ν : Measure Y) [SFinite ν] {o : Y → ℝ}
     (mo : Measurable o) {e : Y → ℝ≥0∞} (me : Measurable e) (b : ℝ) :
-    ∫⁻ y, e y * mixLR b (o y) ∂ν = ∫⁻ t, ∫⁻ y, e y * tilt (b * t ^ 2) (o y) ∂ν ∂(gaussianReal 0 1) := by
-  have mt : Measurable fun x : Y × ℝ => tilt (b * x.2 ^ 2) (o x.1) := by unfold tilt; fun_prop
-  have h3 : ∀ y, e y * mixLR b (o y) = ∫⁻ t, e y * tilt (b * t ^ 2) (o y) ∂(gaussianReal 0 1) :=
+    ∫⁻ y, e y * mixLR b (o y) ∂ν = ∫⁻ t, ∫⁻ y, e y * tiltLR (b * t ^ 2) (o y) ∂ν ∂(gaussianReal 0 1) := by
+  have mt : Measurable fun x : Y × ℝ => tiltLR (b * x.2 ^ 2) (o x.1) := by unfold tiltLR; fun_prop
+  have h3 : ∀ y, e y * mixLR b (o y) = ∫⁻ t, e y * tiltLR (b * t ^ 2) (o y) ∂(gaussianReal 0 1) :=
     fun y => by
-      have m0 : Measurable fun t : ℝ => tilt (b * t ^ 2) (o y) := by unfold tilt; fun_prop
+      have m0 : Measurable fun t : ℝ => tiltLR (b * t ^ 2) (o y) := by unfold tiltLR; fun_prop
       rw [mixLR_tilt, lintegral_const_mul (e y) m0]
-  have m1 : Measurable fun x : Y × ℝ => e x.1 * tilt (b * x.2 ^ 2) (o x.1) :=
+  have m1 : Measurable fun x : Y × ℝ => e x.1 * tiltLR (b * x.2 ^ 2) (o x.1) :=
     (me.comp measurable_fst).mul mt
   rw [lintegral_congr h3]
-  exact lintegral_lintegral_swap (f := fun y t => e y * tilt (b * t ^ 2) (o y)) m1.aemeasurable
+  exact lintegral_lintegral_swap (f := fun y t => e y * tiltLR (b * t ^ 2) (o y)) m1.aemeasurable
 
 section Parts
 
@@ -109,25 +109,25 @@ include mo hlaw
 
 lemma parts_fixed {e₀ e₁ : X → ℝ≥0∞} (m₀ : Measurable e₀) (m₁ : Measurable e₁)
     (h1 : ∀ x, e₀ x + e₁ x ≤ 1) {b b₀ : ℝ} (hb : 0 < b) (hb₀ : 0 < b₀)
-    (hearly : ∀ θ : ℝ, 0 ≤ θ → ∫⁻ p, e₀ p.1 * tilt θ (o p) ∂(ν.prod (gaussianReal 0 1))
+    (hearly : ∀ θ : ℝ, 0 ≤ θ → ∫⁻ p, e₀ p.1 * tiltLR θ (o p) ∂(ν.prod (gaussianReal 0 1))
       ≤ ∫⁻ x, e₀ x ∂ν + ENNReal.ofReal (θ * (b₀ / b))) (u ε t : ℝ) :
-    ∫⁻ p, (e₀ p.1 + e₁ p.1) * tilt (b * t ^ 2) (o p) ∂(ν.prod (gaussianReal 0 1))
+    ∫⁻ p, (e₀ p.1 + e₁ p.1) * tiltLR (b * t ^ 2) (o p) ∂(ν.prod (gaussianReal 0 1))
       ≤ {t | (1 - ε) * u < b * t ^ 2}.indicator 1 t
         + {t | (1 - ε) * u < b * t ^ 2}ᶜ.indicator 1 t * ∫⁻ x, e₀ x ∂ν
         + ENNReal.ofReal b₀ * ENNReal.ofReal (t ^ 2)
         + (ENNReal.ofReal (Real.exp (((1 - ε / 2) * u) ^ 2 / 2)) * ∫⁻ x, e₁ x ∂ν
           + tailProb (ε * u / 2)) := by
-  have mt : ∀ θ, Measurable fun p => tilt θ (o p) := fun θ => by unfold tilt; fun_prop
+  have mt : ∀ θ, Measurable fun p => tiltLR θ (o p) := fun θ => by unfold tiltLR; fun_prop
   by_cases ht : t ∈ {t | (1 - ε) * u < b * t ^ 2}
   · rw [Set.indicator_of_mem ht, Pi.one_apply]
     refine le_trans ?_ (le_add_right (le_add_right le_self_add))
-    calc _ ≤ ∫⁻ p, tilt (b * t ^ 2) (o p) ∂(ν.prod (gaussianReal 0 1)) :=
+    calc _ ≤ ∫⁻ p, tiltLR (b * t ^ 2) (o p) ∂(ν.prod (gaussianReal 0 1)) :=
           lintegral_mono fun p => mul_le_of_le_one_left' (h1 p.1)
       _ = 1 := by
-          rw [hlaw (fun z => tilt (b * t ^ 2) z) (by unfold tilt; fun_prop), lintegral_tilt]
+          rw [hlaw (fun z => tiltLR (b * t ^ 2) z) (by unfold tiltLR; fun_prop), lintegral_tilt]
   · have ht' : t ∈ {t | (1 - ε) * u < b * t ^ 2}ᶜ := ht
     rw [Set.indicator_of_notMem ht, Set.indicator_of_mem ht', Pi.one_apply, zero_add, one_mul]
-    have m2 : Measurable fun p : X × ℝ => e₀ p.1 * tilt (b * t ^ 2) (o p) :=
+    have m2 : Measurable fun p : X × ℝ => e₀ p.1 * tiltLR (b * t ^ 2) (o p) :=
       (m₀.comp measurable_fst).mul (mt _)
     simp_rw [add_mul]
     rw [lintegral_add_left m2]
@@ -146,7 +146,7 @@ lemma parts_fixed {e₀ e₁ : X → ℝ≥0∞} (m₀ : Measurable e₀) (m₁ 
 
 lemma parts_bound {e₀ e₁ : X → ℝ≥0∞} (m₀ : Measurable e₀) (m₁ : Measurable e₁)
     (h1 : ∀ x, e₀ x + e₁ x ≤ 1) {b b₀ : ℝ} (hb : 0 < b) (hb₀ : 0 < b₀)
-    (hearly : ∀ θ : ℝ, 0 ≤ θ → ∫⁻ p, e₀ p.1 * tilt θ (o p) ∂(ν.prod (gaussianReal 0 1))
+    (hearly : ∀ θ : ℝ, 0 ≤ θ → ∫⁻ p, e₀ p.1 * tiltLR θ (o p) ∂(ν.prod (gaussianReal 0 1))
       ≤ ∫⁻ x, e₀ x ∂ν + ENNReal.ofReal (θ * (b₀ / b))) (u ε : ℝ) :
     ∫⁻ p, (e₀ p.1 + e₁ p.1) * mixLR b (o p) ∂(ν.prod (gaussianReal 0 1))
       ≤ gaussianReal 0 1 {t | (1 - ε) * u < b * t ^ 2}
