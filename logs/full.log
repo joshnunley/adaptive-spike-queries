@@ -1,4 +1,4 @@
-FULL 48 modules, 1890 constants, 1586 theorems
+FULL 77 modules, 2871 constants, 2408 theorems
 def AdaptiveSpike.goeFlat : (d : ℕ) → MeasureTheory.Measure (AdaptiveSpike.Flat d) :=
 fun d => MeasureTheory.Measure.map AdaptiveSpike.symm (ProbabilityTheory.stdGaussian (AdaptiveSpike.Flat d))
 def AdaptiveSpike.logLR : {d : ℕ} →
@@ -337,3 +337,72 @@ fun d I τ α =>
                   (fun d =>
                     AdaptiveSpike.optimalSequential d (Set.Icc p q) (fun l => AdaptiveSpike.dueDate s l d + m d) α)
                   Filter.atTop (nhds 1)
+def AdaptiveSpike.top : ℝ → ℝ :=
+fun l => (l ^ 2 - 1) / l ^ 2
+def AdaptiveSpike.wval : ℝ → ℝ → ℝ :=
+fun R u => R * (u / (R ^ 3 + u))
+def AdaptiveSpike.capProb : ℝ → ℝ → ℝ → ENNReal :=
+fun R B η => (ProbabilityTheory.gaussianReal 0 1) {g | η < AdaptiveSpike.wval R (B * g ^ 2)}
+structure AdaptiveSpike.Estimate {d : ℕ} (A : AdaptiveSpike.Algorithm d) : Type
+number of parameters: 2
+fields:
+  AdaptiveSpike.Estimate.out : A.Ω → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d
+  AdaptiveSpike.Estimate.meas : Measurable fun p => self.out p.1 p.2
+  AdaptiveSpike.Estimate.unit : ∀ (ω : A.Ω) (r : ℕ → AdaptiveSpike.Vec d), ‖self.out ω r‖ = 1
+constructor:
+  AdaptiveSpike.Estimate.mk {d : ℕ} {A : AdaptiveSpike.Algorithm d}
+    (out : A.Ω → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d) (meas : Measurable fun p => out p.1 p.2)
+    (unit : ∀ (ω : A.Ω) (r : ℕ → AdaptiveSpike.Vec d), ‖out ω r‖ = 1) : AdaptiveSpike.Estimate A
+def AdaptiveSpike.Estimate.exceed : {d : ℕ} →
+  {A : AdaptiveSpike.Algorithm d} → AdaptiveSpike.Estimate A → ℕ → ℝ → AdaptiveSpike.Vec d → ℝ → ENNReal :=
+fun {d} {A} q T l v η =>
+  ∫⁻ (ω : A.Ω),
+    (AdaptiveSpike.goeFlat d) {W | η < inner ℝ (q.out ω (A.replies T (W + l • AdaptiveSpike.tens v v) ω)) v ^ 2} ∂A.ρ
+@AdaptiveSpike.exceed_upper : ∀ {l η ε : ℝ},
+  1 < l →
+    0 < η →
+      η < AdaptiveSpike.top l →
+        0 < ε →
+          ∃ D,
+            ∀ d ≥ D,
+              ∀ (T : ℕ) (A : AdaptiveSpike.Algorithm d) (q : AdaptiveSpike.Estimate A),
+                ∫⁻ (v : AdaptiveSpike.Vec d), q.exceed T l v η ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d) ≤
+                  AdaptiveSpike.capProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η + ENNReal.ofReal ε
+def AdaptiveSpike.chebQ : {d : ℕ} → AdaptiveSpike.Vec d → ℕ → (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d :=
+fun {d} u x =>
+  Nat.brecOn (motive := fun x => (ℕ → AdaptiveSpike.Vec d) → AdaptiveSpike.Vec d) x (AdaptiveSpike.chebQ._f u)
+def AdaptiveSpike.linear : {d : ℕ} → ℝ → (ℕ → AdaptiveSpike.Vec d) → ℕ → AdaptiveSpike.Vec d :=
+fun {d} l f T => ∑ j ∈ Finset.range (T + 1), l ^ j • f j
+def AdaptiveSpike.chebEst : {d : ℕ} → 0 < d → ℝ → ℕ → AdaptiveSpike.Estimate (AdaptiveSpike.chebAlg d) :=
+fun {d} hd l T =>
+  { out := fun u r => AdaptiveSpike.pick (fun x => 0) 0 (AdaptiveSpike.linear l (fun j => AdaptiveSpike.chebQ u j r) T),
+    meas := ⋯, unit := ⋯ }
+@AdaptiveSpike.exceed_lower : ∀ {l η ε : ℝ},
+  1 < l →
+    0 < η →
+      η < AdaptiveSpike.top l →
+        0 < ε →
+          ∃ D,
+            ∀ d ≥ D,
+              ∀ (hd : 0 < d) (T : ℕ) (v : AdaptiveSpike.Vec d),
+                ‖v‖ = 1 →
+                  AdaptiveSpike.capProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η ≤
+                    (AdaptiveSpike.chebEst hd l (min T (AdaptiveSpike.cut l d))).exceed T l v η + ENNReal.ofReal ε
+@AdaptiveSpike.goe_norm : ∀ {ρ ε : ℝ},
+  1 < ρ → 0 < ε → ∃ D, ∀ d ≥ D, (AdaptiveSpike.goeFlat d) {W | ¬AdaptiveSpike.Bounded ρ W} ≤ ENNReal.ofReal ε
+@AdaptiveSpike.tail_law : ∀ {l η ε : ℝ},
+  1 < l →
+    0 < η →
+      η < AdaptiveSpike.top l →
+        0 < ε →
+          ∃ D,
+            ∀ d ≥ D,
+              ∀ (T : ℕ),
+                (∀ (A : AdaptiveSpike.Algorithm d) (q : AdaptiveSpike.Estimate A),
+                    ∫⁻ (v : AdaptiveSpike.Vec d), q.exceed T l v η ∂AdaptiveSpike.sphereLaw (AdaptiveSpike.Vec d) ≤
+                      AdaptiveSpike.capProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η + ENNReal.ofReal ε) ∧
+                  ∃ A q,
+                    ∀ (v : AdaptiveSpike.Vec d),
+                      ‖v‖ = 1 →
+                        AdaptiveSpike.capProb (AdaptiveSpike.top l) ((l ^ 2) ^ T / ↑d) η ≤
+                          q.exceed T l v η + ENNReal.ofReal ε
